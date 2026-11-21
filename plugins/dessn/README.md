@@ -21,10 +21,13 @@ a frame. From claude.ai, Claude Desktop's connector or ChatGPT, your agent asks 
 
 Every client, with copy buttons: https://mcp.dessn.ai/install
 
-- **Claude Code:** `claude plugin marketplace add https://mcp.dessn.ai/plugins/marketplace.json && claude plugin install dessn@dessn`,
-  then `/reload-plugins`, then `/mcp`, pick `plugin:dessn:dessn` and Authenticate.
+- **Claude Code:** one line installs it and signs in (your browser opens Dessn: press Allow):
+  `claude plugin marketplace add https://mcp.dessn.ai/plugins/marketplace.json && claude plugin install dessn@dessn && claude mcp login plugin:dessn:dessn`.
+  A Claude Code session that was already open gets it with `/reload-plugins`.
 - **Codex:** `codex plugin marketplace add https://mcp.dessn.ai/plugins.git && codex plugin add dessn@dessn`
-- **Claude Desktop, claude.ai, Cowork:** Customize › Connectors › Add custom connector › `https://mcp.dessn.ai/mcp`.
+- **Claude Desktop, claude.ai, Cowork:** this plugin is for Claude Code. In the Claude apps, add Dessn as a connector:
+  Plugins › Add › Add custom connector, name Dessn, URL `https://mcp.dessn.ai/mcp` (the button on https://mcp.dessn.ai/install
+  fills it in). A plugin's own Dessn connector reads "Not added" there and can't sign in.
 
 You need a Dessn account with a project: https://create.dessn.ai. Frame and board writes spend no credits; runs of Dessn's
 design agent do.

@@ -9,7 +9,7 @@
     {
       "name": "dessn",
       "source": "./plugins/dessn",
-      "description": "You can now use Dessn from your favourite agent. More convenient, more context. And all the visual power of Dessn.",
+      "description": "Dessn's MCP server and design skills: your agent designs screens, states and flows as live frames of your real app on your Dessn canvas. Signs in with your Dessn account.",
       "category": "design"
     }
   ]

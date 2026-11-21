@@ -8,11 +8,11 @@
 
 All of these, with copy buttons: https://mcp.dessn.ai/install
 
-- **Claude Code:** `claude plugin marketplace add dessn-ai/dessn-agent-plugin && claude plugin install dessn@dessn` (from this repository), or `claude plugin marketplace add https://mcp.dessn.ai/plugins/marketplace.json && claude plugin install dessn@dessn`, then in Claude Code `/reload-plugins` (a session already running when it was installed loads it only then), `/mcp` → `plugin:dessn:dessn` → Authenticate.
+- **Claude Code:** `claude plugin marketplace add dessn-ai/dessn-agent-plugin && claude plugin install dessn@dessn` (from this repository), or `claude plugin marketplace add https://mcp.dessn.ai/plugins/marketplace.json && claude plugin install dessn@dessn`, then `claude mcp login plugin:dessn:dessn` to sign in (a session already running when it was installed loads it only at `/reload-plugins`).
 - **Codex:** `codex plugin marketplace add https://mcp.dessn.ai/plugins.git && codex plugin add dessn@dessn`
 - **Cursor:** add the MCP (`{"mcpServers":{"dessn":{"url":"https://mcp.dessn.ai/mcp"}}}` in `~/.cursor/mcp.json`), then `npx skills add https://mcp.dessn.ai -a cursor -g -y`
 - **VS Code (GitHub Copilot):** `code --add-mcp '{"name":"dessn","type":"http","url":"https://mcp.dessn.ai/mcp"}'`, then `npx skills add https://mcp.dessn.ai -a github-copilot -g -y`
-- **Claude Desktop, claude.ai, Cowork:** Customize → Connectors → Add custom connector → `https://mcp.dessn.ai/mcp`.
+- **Claude Desktop, claude.ai, Cowork:** a connector, not this plugin: Plugins → Add → Add custom connector → `https://mcp.dessn.ai/mcp` (Customize → Connectors in older versions).
 - **Any other agent:** `npx skills add https://mcp.dessn.ai`
 
 ## The skills
