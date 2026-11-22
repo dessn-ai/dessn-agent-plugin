@@ -10,12 +10,12 @@
 - Make variations as copies of a frame, each its own running app, side by side on a page.
 - Lay out boards, user flows with labelled arrows and diagrams your team can open and comment on.
 - Move code between your local checkout and a frame with git, both ways.
-- Ask Dessn's own design agent for a change and follow its progress.
+- Or ask Dessn's own design agent to make a change for you, and follow its progress.
 
 The skills: `dessn` (start here), `dessn-design`, `dessn-board`, `dessn-audit`, `dessn-design-system`, `dessn-sync` and `dessn-cloud-code`.
 
 An agent on your own computer (Claude Code, Codex, Cursor) can also edit a frame's code directly and capture a live site as
-a frame. From claude.ai, Claude Desktop's connector or ChatGPT, your agent asks Dessn's design agent for those instead.
+a frame, and so can claude.ai's and ChatGPT's own connectors signed in since 11-20. Another cloud agent can ask Dessn's design agent for those.
 
 ## Install
 

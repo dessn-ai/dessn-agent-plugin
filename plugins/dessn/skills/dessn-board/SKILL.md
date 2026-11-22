@@ -5,7 +5,7 @@ description: Lay out Dessn canvas pages a person can read without the chat. QA b
 
 # Boards on Dessn
 
-A board is read by someone who wasn't in the chat. It says what it is in a title, each frame is named for what it shows, arrows say what moves the person on, and nothing overlaps or is cut off. Board writes spend no credits; every sign-in can make them (a read-only API key can't).
+A board is read by someone who wasn't in the chat. It says what it is in a title, each frame is named for what it shows, arrows say what moves the person on, and nothing overlaps or is cut off. Every sign-in can make board writes (a read-only API key can't).
 
 ## The tools
 
