@@ -1,6 +1,18 @@
 # Dessn
 
+**Install:** https://www.dessn.com/mcp (Claude, ChatGPT, Codex, Cursor, VS Code, any agent; one-click buttons). The Dessn MCP is `https://mcp.dessn.ai/mcp`.
+
 <!-- copy:intro -->
+Dessn is the visual layer for designing and building with your agent. It renders your real app from its own code, with mocked data, so every page and its states (empty, error, a step of a flow) can sit side by side on a canvas your team clicks through and comments on. Your agent shows you the product instead of describing it.
+
+• See what's live: put every page of your app on one board, and click through any of them.
+• Map entire journeys: lay out a user flow as a board of real screens, labeled arrows and notes your team can comment on.
+• See every state: show a page in its empty, error and edge states, from your app's own routes and mock data.
+• See what's drifting: audit screens against your app's own components and tokens, with a note pinned where each one drifts.
+• Explore without risk: each variation is a copy of a frame, its own running app, side by side with the original.
+• Share it: send a fully interactive prototype for user testing or a custom sales demo.
+• Bring it home: take a design back to your repository as a git patch.
+
 [Dessn](https://dessn.ai) is a design canvas where every frame is your real app, running live from its own code. This plugin gives your coding agent Dessn's tools (the Dessn MCP, signed in with your Dessn account) and Dessn's design skills.
 <!-- /copy:intro -->
 
@@ -14,23 +26,22 @@
 
 The skills: `dessn` (start here), `dessn-design`, `dessn-board`, `dessn-audit`, `dessn-design-system`, `dessn-sync` and `dessn-cloud-code`.
 
-An agent on your own computer (Claude Code, Codex, Cursor) can also edit a frame's code directly and capture a live site as
-a frame, and so can claude.ai's and ChatGPT's own connectors signed in since 11-20. Another cloud agent can ask Dessn's design agent for those.
+An agent on your own computer (Claude Code, Codex, Cursor) edits a frame's code directly and captures a live site as a
+frame, and so do claude.ai's and ChatGPT's own connectors. Another cloud agent can ask Dessn's design agent for those.
 
 ## Install
 
-Every client, with copy buttons: https://mcp.dessn.ai/install
+Every client, with copy buttons: https://www.dessn.com/mcp
 
 - **Claude Code:** one line installs it and signs in (your browser opens Dessn: press Allow):
   `claude plugin marketplace add https://mcp.dessn.ai/plugins/marketplace.json && claude plugin install dessn@dessn && claude mcp login plugin:dessn:dessn`.
   A Claude Code session that was already open gets it with `/reload-plugins`.
 - **Codex:** `codex plugin marketplace add https://mcp.dessn.ai/plugins.git && codex plugin add dessn@dessn`
 - **Claude Desktop, claude.ai, Cowork:** this plugin is for Claude Code. In the Claude apps, add Dessn as a connector:
-  Plugins › Add › Add custom connector, name Dessn, URL `https://mcp.dessn.ai/mcp` (the button on https://mcp.dessn.ai/install
+  Plugins › Add › Add custom connector, name Dessn, URL `https://mcp.dessn.ai/mcp` (the button on https://www.dessn.com/mcp
   fills it in). A plugin's own Dessn connector reads "Not added" there and can't sign in.
 
-You need a Dessn account with a project: https://create.dessn.ai. Frame and board writes spend no credits; runs of Dessn's
-design agent do.
+You need a Dessn account: https://create.dessn.ai (the sign-in your agent opens makes one).
 
 ## What it runs and what it reaches
 
@@ -44,14 +55,8 @@ design agent do.
 <!-- copy:quotes -->
 ## What teams say
 
-> “The way that it looks on Dessn is the way that we have it in production.”
-> Cristian, Founding Product Designer, Lette
-
-> “It is using our design system, it is following our design rules…”
-> Elyse, Staff Design Engineer, Color
-
-> “It went through our entire application, and I could watch it reason… It popped up two or three areas where I was like, ‘Oh, that’s right. That field is hidden on that flow in the back.’”
-> Alex Michaels, Head of Product at RISR
+> “The team and I are really loving Dessn. I feel creative again.”
+> Abigail, Product Design Lead, Wispr Flow
 <!-- /copy:quotes -->
 
 ## Support

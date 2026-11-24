@@ -1,19 +1,23 @@
 {
   "name": "dessn",
   "displayName": "Dessn",
-  "version": "1.0.105",
-  "description": "Dessn's MCP server and design skills: your agent designs screens, states and flows as live frames of your real app on your Dessn canvas. Signs in with your Dessn account.",
+  "version": "1.0.107",
+  "description": "Visualize your codebase and build as a designer, not a dev.",
   "author": {
     "name": "Dessn",
-    "url": "https://dessn.ai"
+    "url": "https://www.dessn.com"
   },
   "homepage": "https://mcp.dessn.ai/install",
   "repository": "https://github.com/dessn-ai/dessn-agent-plugin",
   "license": "MIT",
   "keywords": [
     "dessn",
+    "dessn mcp",
     "dessn canvas",
-    "dessn mcp"
+    "dessn design system",
+    "dessn user journeys",
+    "dessn design drift",
+    "dessn prototyping"
   ],
   "logo": "assets/logo-square.svg",
   "skills": "./skills/",
