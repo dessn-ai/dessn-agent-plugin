@@ -1,6 +1,6 @@
 # Dessn
 
-**Install:** https://www.dessn.com/mcp (Claude, ChatGPT, Codex, Cursor, VS Code, any agent; one-click buttons). The Dessn MCP is `https://mcp.dessn.ai/mcp`.
+The Dessn plugin as Claude's and OpenAI's plugin directories list it: the Dessn MCP and Dessn's design skills. Other agents: https://www.dessn.com/mcp.
 
 <!-- copy:intro -->
 Dessn is the visual layer for designing and building with your agent. It renders your real app from its own code, with mocked data, so every page and its states (empty, error, a step of a flow) can sit side by side on a canvas your team clicks through and comments on. Your agent shows you the product instead of describing it.
@@ -26,31 +26,24 @@ Dessn is the visual layer for designing and building with your agent. It renders
 
 The skills: `dessn` (start here), `dessn-design`, `dessn-board`, `dessn-audit`, `dessn-design-system`, `dessn-sync` and `dessn-cloud-code`.
 
-An agent on your own computer (Claude Code, Codex, Cursor) edits a frame's code directly and captures a live site as a
-frame, and so do claude.ai's and ChatGPT's own connectors. Another cloud agent can ask Dessn's design agent for those.
-
 ## Install
 
-Every client, with copy buttons: https://www.dessn.com/mcp
-
-- **Claude Code:** one line installs it and signs in (your browser opens Dessn: press Allow):
-  `claude plugin marketplace add https://mcp.dessn.ai/plugins/marketplace.json && claude plugin install dessn@dessn && claude mcp login plugin:dessn:dessn`.
+- **Claude Code:** from Claude's plugin directory, or one line that installs it and signs in (your browser opens Dessn:
+  press Allow): `claude plugin marketplace add dessn-ai/dessn-agent-plugin && claude plugin install dessn@dessn && claude mcp login plugin:dessn:dessn`.
   A Claude Code session that was already open gets it with `/reload-plugins`.
-- **Codex:** `codex plugin marketplace add https://mcp.dessn.ai/plugins.git && codex plugin add dessn@dessn`
-- **Claude Desktop, claude.ai, Cowork:** this plugin is for Claude Code. In the Claude apps, add Dessn as a connector:
-  Plugins › Add › Add custom connector, name Dessn, URL `https://mcp.dessn.ai/mcp` (the button on https://www.dessn.com/mcp
-  fills it in). A plugin's own Dessn connector reads "Not added" there and can't sign in.
+- **ChatGPT and Codex:** from OpenAI's plugin directory.
+- **claude.ai, Claude Desktop, Cowork:** Dessn's connector in Claude's directory.
 
 You need a Dessn account: https://create.dessn.ai (the sign-in your agent opens makes one).
 
 ## What it runs and what it reaches
 
-- **Network:** one endpoint, the Dessn MCP at `https://mcp.dessn.ai/mcp`, signed in with OAuth in your browser (PKCE; no
-  password or key is stored by the plugin). Nothing else is downloaded or called.
-- **Claude Code session note:** `session-fact.sh` prints `session-start.md` (a short description of what Dessn does) once
-  per session, at its start or at your first message when Dessn was installed mid-session. It makes no network call and
-  writes only an empty marker file per session in the plugin's data folder (removed after 7 days). Codex and Cursor don't
-  run it.
+- **Network:** one endpoint, the Dessn MCP at `https://mcp.dessn.ai/mcp` (`.mcp.json` names it with the directory it came
+  from: `?via=claude-dir` or `?via=openai-dir`), signed in with OAuth in your browser (PKCE; no password or key is stored by
+  the plugin). Nothing else is downloaded or called.
+- **Claude Code session note:** `session-fact.sh` prints `session-start.md` (a short description of what Dessn does) once per session,
+  at its start or at your first message when Dessn was installed mid-session. It makes no network call and writes only an
+  empty marker file per session in the plugin's data folder (removed after 7 days). Codex doesn't run it.
 
 <!-- copy:quotes -->
 ## What teams say

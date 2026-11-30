@@ -1,6 +1,6 @@
-# Dessn for your agent
+# Dessn for Claude Code
 
-**Install:** https://www.dessn.com/mcp (Claude, ChatGPT, Codex, Cursor, VS Code, any agent; one-click buttons). The Dessn MCP is `https://mcp.dessn.ai/mcp`.
+This repository is the Dessn plugin for Claude Code, as listed in Claude's plugin directory. Other agents and the Claude apps: https://www.dessn.com/mcp.
 
 <!-- copy:intro -->
 Dessn is the visual layer for designing and building with your agent. It renders your real app from its own code, with mocked data, so every page and its states (empty, error, a step of a flow) can sit side by side on a canvas your team clicks through and comments on. Your agent shows you the product instead of describing it.
@@ -18,37 +18,32 @@ Dessn is the visual layer for designing and building with your agent. It renders
 
 ## Install
 
-All of these, with copy buttons: https://www.dessn.com/mcp
+- **Claude Code:** `claude plugin marketplace add dessn-ai/dessn-agent-plugin && claude plugin install dessn@dessn`, then `claude mcp login plugin:dessn:dessn` to sign in (your browser opens Dessn: press Allow). A Claude Code session that was already open loads it at `/reload-plugins`.
+- **claude.ai, Claude Desktop, Cowork:** Dessn's connector in Claude's directory, or Plugins › Connectors › Add custom connector › `https://mcp.dessn.ai/mcp?via=claude-dir`.
 
-- **Claude Code:** `claude plugin marketplace add dessn-ai/dessn-agent-plugin && claude plugin install dessn@dessn` (from this repository), or `claude plugin marketplace add https://mcp.dessn.ai/plugins/marketplace.json && claude plugin install dessn@dessn`, then `claude mcp login plugin:dessn:dessn` to sign in (a session already running when it was installed loads it only at `/reload-plugins`).
-- **Codex:** `codex plugin marketplace add https://mcp.dessn.ai/plugins.git && codex plugin add dessn@dessn`
-- **Cursor:** add the MCP (`{"mcpServers":{"dessn":{"url":"https://mcp.dessn.ai/mcp"}}}` in `~/.cursor/mcp.json`), then `npx skills add https://mcp.dessn.ai -a cursor -g -y`
-- **VS Code (GitHub Copilot):** `code --add-mcp '{"name":"dessn","type":"http","url":"https://mcp.dessn.ai/mcp"}'`, then `npx skills add https://mcp.dessn.ai -a github-copilot -g -y`
-- **Claude Desktop, claude.ai, Cowork:** a connector, not this plugin: Plugins → Add → Add custom connector → `https://mcp.dessn.ai/mcp` (Customize → Connectors in older versions).
-- **ChatGPT:** a connector: Plugins → + → Add custom MCP server, URL `https://mcp.dessn.ai/mcp`, OAuth.
-- **Any other agent:** `npx skills add https://mcp.dessn.ai`
+You need a Dessn account: https://create.dessn.ai (the sign-in your agent opens makes one).
 
 ## The skills
 
-- `dessn`: start here. Connecting, finding projects and pages, which tool does which job.
-- `dessn-design`: explore an app before designing, reuse its design system, make variations as frame copies, check them against real pictures.
-- `dessn-board`: boards of an app's surfaces, user flows with labelled arrows, diagrams from text, frames that fit.
+- `dessn`: start here. Finding the person's project and pages, and which tool and guide does which job.
+- `dessn-design`: a screen, its states and variations, each a copy of the app's own frame whose code is changed.
+- `dessn-board`: boards of the app's screens, user flows with labelled arrows, diagrams, findings pointed at an element.
 - `dessn-audit`: design audits and proposed design-system changes across screens.
 - `dessn-design-system`: a page that shows the app's design system.
-- `dessn-sync`: bring local code changes onto a Dessn frame.
+- `dessn-sync`: move code between a local checkout and a Dessn frame with git, both ways.
 - `dessn-cloud-code`: work with the app's code in Dessn's cloud, with no local checkout.
 
-The same skills come from the Dessn MCP itself, as prompts (`/dessn:design` in Claude Code) and resources (`skill://dessn-design/SKILL.md`), so a client with nothing installed has them too.
+Each skill names the `dessn_guide` topic that has the whole method; the Dessn MCP answers those with the tools it lists.
 
 ## Layout
 
-- `plugins/dessn/`: the plugin (`.claude-plugin/`, `.codex-plugin/`, `.cursor-plugin/`, `.mcp.json`, `skills/`).
-- `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, `.cursor-plugin/marketplace.json`: this repository as a marketplace for Claude Code, Codex and Cursor.
+- `plugins/dessn/`: the plugin (`.claude-plugin/plugin.json`, `.mcp.json`, `skills/`, the session note).
+- `.claude-plugin/marketplace.json`: this repository as a Claude Code marketplace.
 
 ## Network
 
-The plugin talks to one endpoint, `https://mcp.dessn.ai/mcp` (OAuth with PKCE in your browser). Claude Code also runs a
-session hook that prints `plugins/dessn/session-start.md` once per session, with no network call.
+The plugin talks to one endpoint, `https://mcp.dessn.ai/mcp?via=claude-dir` (OAuth with PKCE in your browser). Claude Code
+also runs a session hook that prints `plugins/dessn/session-start.md` once per session, with no network call.
 
 <!-- copy:quotes -->
 ## What teams say

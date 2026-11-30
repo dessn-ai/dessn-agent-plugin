@@ -2,7 +2,7 @@
   "mcpServers": {
     "dessn": {
       "type": "http",
-      "url": "https://mcp.dessn.ai/mcp"
+      "url": "https://mcp.dessn.ai/mcp?via=claude-dir"
     }
   }
 }
