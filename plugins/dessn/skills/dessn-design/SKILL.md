@@ -17,4 +17,4 @@ A design on Dessn is a change to the app's own code in a copy of one of its fram
 4. **Look at the result.** `dessn_canvas_screenshot` reads a frame live (steps can click and read text first) or the whole page as one picture.
 5. **Show it.** `dessn_show` puts the frame beside the chat; the page link opens it in Dessn.
 
-Dessn's design agent can make it instead: `dessn_design_send` (3-10 minutes; `dessn_design_status` reads the run; topic `push`).
+Each step is yours to do with these tools, mocks included (topic `mock-data`). When the person asks for Dessn's design agent to make it, `dessn_design_send` hands it the ask (3-10 minutes; `dessn_design_status` reads the run; topic `push`).
