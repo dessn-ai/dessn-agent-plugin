@@ -11,7 +11,7 @@ A board is a page the person reads without the chat: the app's live screens grou
 
 ## The calls
 
-- `dessn_pages_create` makes the page; `dessn_canvas_get` reads a board that is there.
+- `dessn_pages_create` makes the page: a new board (a flow map, an audit, variations) goes on a page of its own unless the person named one. `dessn_canvas_get` reads a board that is there. A write on a page that held frames says so (`pageHad`), and frames placed on something already there move as one, clear of it (`layoutMoved`).
 - `dessn_nodes_create` places many items in one call: frames of the app's routes (`from: { frame, routes }`), a title, section heads, captions and notes, arrows between frames, and pointers to an element inside a frame (`kind: 'pointer'`, `frame`, `element`: a CSS selector).
 - `dessn_nodes_arrange` lays them out in rows, columns, a grid, sections, or a flow by its arrows.
 - `dessn_comments_post` pins a finding on an element of a frame, where the team replies to it.
