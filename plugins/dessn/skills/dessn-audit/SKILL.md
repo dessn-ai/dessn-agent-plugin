@@ -30,7 +30,7 @@ The board look holds for every audit you make: the board carries frames, one tit
 
 | It says | Over the MCP |
 |---|---|
-| `skills.read` | The files in this skill's `references/`, or the resource `skill://dessn-audit/references/<file>`; `dessn_guide({ topic: 'audit' })` holds this file with board-anatomy.md and writing.md |
+| `skills.read` | The files in this skill's `references/`, or the resource `skill://dessn-audit/references/<file>`; `dessn_guide({ topic: 'audit' })` holds this file, `dessn_guide({ topic: 'audit-board' })` board-anatomy.md and writing.md |
 | `run(page, TEXT \| CENSUS \| TOKENS)`, `pixels(page)` | `page.evaluate({ expression: '(' + TEXT + ')({})' })` with the function's source from references/measuring.md (its answer is `{ value }`) |
 | `f.bash`, `f.nue` | Open where the frame's VM runs the project's code as `app`; elsewhere `f.files.grep` and `f.files.read` do the code reads |
 

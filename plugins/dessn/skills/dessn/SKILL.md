@@ -39,7 +39,7 @@ No Dessn tools at all? The MCP isn't connected. The server is `https://mcp.dessn
 
 - Claude Code: with the Dessn plugin installed the server is already there as `plugin:dessn:dessn`: the person runs `claude mcp login plugin:dessn:dessn` in their terminal (it opens Dessn's sign-in), or authenticates it in `/mcp` (installed from inside a running session, by your shell or theirs: the person runs `/reload-plugins` first, a command only they can type). Without the plugin: `claude mcp add --transport http --scope user dessn 'https://mcp.dessn.ai/mcp?via=claude-dir'`, then `claude mcp login dessn`.
 - Codex: `codex mcp add dessn --url 'https://mcp.dessn.ai/mcp?via=claude-dir'` (it opens the sign-in).
-- Claude Desktop, claude.ai and the phone app: a connector, added once for the account (Plugins → Add → Add custom connector with the URL above, then Connect); https://mcp.dessn.ai/install has a button that fills it in. A Dessn known there only from a plugin reads "Not added" and can't sign in.
+- Claude Desktop, claude.ai and the phone app: a connector, added once for the account (Plugins in Claude's left sidebar, claude.ai/customize/connectors → Add → Add custom connector with the URL above, then Connect); https://mcp.dessn.ai/install has a button that fills it in. A Dessn known there only from a plugin reads "Not added" and can't sign in.
 - Cursor, VS Code and others: https://mcp.dessn.ai/install has each one's line.
 
 Dessn added by hand (`claude mcp add`) and the plugin too? Claude Code keeps the `dessn` server and hides `plugin:dessn:dessn`, so `/mcp` and `claude mcp login` know only `dessn`. Either works; to keep just the plugin's, the person runs `claude mcp remove dessn`.
