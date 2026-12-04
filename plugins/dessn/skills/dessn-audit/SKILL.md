@@ -13,15 +13,20 @@ async () => {
   const page = await (await canvas.frame(frame.id)).preview.open({ route: '/?view=new' })
   const hint = await page.evaluate({ expression: `(() => { const s = getComputedStyle(document.querySelector('.modal p')); return { color: s.color, size: s.fontSize } })()` })
   await page.close({})
-  await canvas.postComment({ frameId: frame.id, element: '.modal p', text: `1 · The hint is ${hint.value.size} in ${hint.value.color}: under 4.5:1 on white. Use the body ink.` })
-  await canvas.postComment({ frameId: frame.id, element: 'form input', text: '2 · The field has no label: a screen reader says "edit text". Add a <label for>.' })
-  await canvas.captionFrame({ frameId: frame.id, caption: 'Two fixes, worst first: the hint fails contrast; the field has no label.' })
+  // Each finding on the board where it happens: numbered worst first, its words as the pointer's name, the fix as its detail.
+  const points = await canvas.point({ points: [
+    { frame: frame.id, element: '.modal p', name: '1 · Hint too faint', detail: `${hint.value.size} in ${hint.value.color}: under 4.5:1. Use the body ink.` },
+    { frame: frame.id, element: 'button:has-text("Create project")', name: '2 · Empty name, no word why', detail: 'Only the browser bubble. Say what to type.' },
+  ] })
+  await canvas.captionFrame({ frameId: frame.id, caption: 'Two fixes, worst first: the hint fails contrast; an empty name gets no message of ours.' })
   await canvas.createTitle({ text: 'New project: accessibility', lede: 'Two fixes before it ships.', small: 'Audit · 25 Nov', heads: [frame.id] })
-  return canvas.comments({ nodeId: frame.id })
+  // The reasoning, not the findings, goes in a comment.
+  await canvas.postComment({ frameId: frame.id, text: 'Why the hint first: everyone reads it before typing, and at 3:1 it is the one line here that fails for most people.' })
+  return { points, board: await canvas.viewBoard({}) }
 }
 ```
 
-The board look holds for every audit you make: the board carries frames, one title (`canvas.createTitle`), a head per beat (`createTitle({ level: 'section', num })`), captions (`canvas.captionFrame`) and pointers (`canvas.point`); each finding is a comment pinned on its element (`canvas.postComment({ frameId, element, text })`), and the reasoning goes in comments too. Where the text below says a note or a plate (a head's note, values on a white panel, `updateHtml`), make it one of those, or a frame of the app that shows the values (a page whose code you write, skill dessn-design): an agent's note is refused, with the title or caption that says the same as its `nextCall`.
+The board look holds for every audit you make: the board carries frames, one title (`canvas.createTitle`), a head per beat (`createTitle({ level: 'section', num })`), captions (`canvas.captionFrame`) and pointers (`canvas.point`). Each finding is a numbered pointer into its element (`canvas.point({ frame, element: '<CSS selector>', name: '1 · <2–4 words>', detail: '<the fix>' })`, worst first), as the design agent points at what each caption names, and the frame's caption names its findings; the reasoning (why one fix first, what you tried) goes in a comment (`canvas.postComment({ frameId, text })`), never the findings themselves. Where the text below says a note or a plate (a head's note, values on a white panel, `updateHtml`), make it one of those, or a frame of the app that shows the values (a page whose code you write, skill dessn-design): an agent's note is refused, with the title or caption that says the same as its `nextCall`.
 
 | It says | Over the MCP |
 |---|---|
