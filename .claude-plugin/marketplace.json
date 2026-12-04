@@ -1,0 +1,16 @@
+{
+  "name": "dessn",
+  "owner": {
+    "name": "Dessn",
+    "url": "https://www.dessn.com"
+  },
+  "description": "Dessn: the visual layer for designing and building with your agent",
+  "plugins": [
+    {
+      "name": "dessn",
+      "source": "./plugins/dessn",
+      "description": "Visualize your codebase and build as a designer, not a dev.",
+      "category": "design"
+    }
+  ]
+}
