@@ -76,7 +76,7 @@ Tools of their own, outside programs, each for a reason:
 - `dessn_projects_search`: before there is a link for a program to run on (a project's link runs it on its first page; `canvas.createPage` makes another). `dessn_pages_create` with `newProject`: a project that doesn't exist yet.
 - `dessn_design_send`: Dessn's design agent makes the change for you (3 to 10 minutes a run, the person's call: their ask for this design is the go-ahead); `canvas.designStatus` in a program follows it.
 - `dessn_files_write` with `patch`: a local checkout pushed onto a frame (skill **dessn-sync**); and with `at: { site, page }`, a live site as a frame.
-- Sharing, who sees a page or a frame's link: a tool of its own where the connection lists one (its own consent).
+- Sharing, who sees a page or a frame's link: dessn_share, a tool of its own where the connection lists one.
 - A session whose program has no `f.files` (its connection can't write a frame's code) still runs programs on the board: it reads code with `dessn_files_read` (`dessn_guide` topic `files` has search too), and asks the design agent for the change.
 
 What you put on the board, and what plays:
