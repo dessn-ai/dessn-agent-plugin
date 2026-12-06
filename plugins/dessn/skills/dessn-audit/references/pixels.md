@@ -10,15 +10,16 @@ Box areas overstate a colour, because children paint over it: one board summed t
 
 ## The code
 
-`PIXELS` decodes one band of the page's picture inside the page and counts it: each colour's pixels, the elements that paint them, the colours one colour touches (`meets`), and the pixels at least as light as `bright` (a luminance from 0 to 1), whatever their colour. `pixels` captures the page in bands and adds them up. For each colour it returns the share of the page and the elements that paint most of it (`paintedBy`: selector, text, box and share).
+`pixels` takes the page's picture as a lossless PNG (`page.screenshot({ png: true })`; a look's JPEG shifts colours) and `PIXELS` loads it into the page itself and counts it there: each colour's pixels, the elements that paint them, the colours one colour touches (`meets`), and the pixels at least as light as `bright` (a luminance from 0 to 1), whatever their colour. For each colour it returns the share of the page and the elements that paint most of it (`paintedBy`: selector, text, box and share).
 
-It works in bands because every call's arguments and answer go into the program's replay log. One value over 1 MB fails the whole program, not just the call, with "…is too large to record durably". A band of about 200,000 pixels stays under that even for a photo.
+The picture goes to the page as its link, loaded in an `<img crossOrigin="anonymous">` (the app's own `fetch` may be mocked; an image load isn't), so its bytes never pass through the program: every call's arguments and answer go into the program's replay log, and one value over 1 MB fails the whole program with "…is too large to record durably".
 
 ```js
-const PIXELS = String.raw`async ({ png, top = 0, colours = [], meets, bright, cell = 24 }) => {
-  const bytes = Uint8Array.from(atob(png), ch => ch.charCodeAt(0))
-  const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
+const PIXELS = String.raw`async ({ url, colours = [], meets, bright, cell = 24 }) => {
+  const img = new Image(); img.crossOrigin = 'anonymous'; img.src = url; await img.decode()
+  const bmp = await createImageBitmap(img, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
   const w = bmp.width, h = bmp.height, ctx = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true })
+  const scale = w / innerWidth // picture pixels per CSS pixel
   ctx.drawImage(bmp, 0, 0)
   const d = ctx.getImageData(0, 0, w, h).data
   const int = c => { const x = c.replace('#', ''); return parseInt(x.length === 3 ? [...x].map(v => v + v).join('') : x.slice(0, 6), 16) }, hexOf = n => '#' + n.toString(16).padStart(6, '0')
@@ -43,7 +44,7 @@ const PIXELS = String.raw`async ({ png, top = 0, colours = [], meets, bright, ce
   const probe = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })
   const shows = css => { probe.clearRect(0, 0, 1, 1); probe.fillStyle = '#000'; probe.fillStyle = css; probe.fillRect(0, 0, 1, 1); return probe.getImageData(0, 0, 1, 1).data[3] > 0 }
   const painter = (x, y) => {
-    for (let el = document.elementFromPoint(x, y + top); el; el = el.parentElement) {
+    for (let el = document.elementFromPoint(x / scale, y / scale); el; el = el.parentElement) {
       const s = getComputedStyle(el)
       if (s.backgroundImage !== 'none' || shows(s.backgroundColor)) return el
     }
@@ -60,18 +61,12 @@ const PIXELS = String.raw`async ({ png, top = 0, colours = [], meets, bright, ce
   return out
 }`
 
-// The page's first screenful, band by band (a clip is in page coordinates, hence the scroll).
+// The page's screenful as it shows now, counted in the page.
 const pixels = async (page, arg = {}) => {
-  const [w, h, sx, sy] = await run(page, '() => [innerWidth, innerHeight, scrollX, scrollY]')
-  const rows = Math.max(1, Math.floor(200000 / w)), bands = []
-  for (let top = 0; top < h; top += rows) {
-    const shot = await page.send({ method: 'Page.captureScreenshot', params: { format: 'png', clip: { x: sx, y: sy + top, width: w, height: Math.min(rows, h - top), scale: 1 } } })
-    if (shot.ok === false) throw new Error(shot.error.message)
-    const r = await page.send({ method: 'Runtime.evaluate', params: { expression: '(' + PIXELS + ')(' + JSON.stringify({ ...arg, png: shot.value.data, top }) + ')', awaitPromise: true, returnByValue: true } })
-    if (r.ok === false) throw new Error(r.error.message)
-    if (r.value.exceptionDetails) throw new Error(r.value.exceptionDetails.exception?.description ?? r.value.exceptionDetails.text)
-    bands.push(r.value.result.value)
-  }
+  const shot = await page.screenshot({ png: true })
+  if (!shot.screenshotUrl) throw new Error(shot.error?.message ?? shot.note ?? 'no picture')
+  const v = await run(page, PIXELS, { ...arg, url: shot.screenshotUrl })
+  const bands = [v], w = v.w, h = v.h
   const share = px => +(100 * px / (w * h)).toFixed(2)
   const total = parts => { const by = new Map(); let px = 0
     for (const part of parts) { px += part.px; for (const p of part.by) { const k = p.sel + p.rect, had = by.get(k); if (had) had.px += p.px; else by.set(k, { ...p }) } }
@@ -119,4 +114,4 @@ Read the result before you rank:
 - A colour at partial opacity, blended or in a gradient won't match exactly. A dialog's backdrop changes every pixel under it. Check once that a known chip reads back exactly.
 - A colour that paints few pixels, such as an accent on one button per page, a link or text, gives shares too small to rank pages by. Count the elements or characters that carry it instead (measuring.md, sections 4 and 5).
 - A tint of the colour (`bg-primary/10`, `color-mix`) is a different colour here. Count tints in code instead, and list them as "changes too, not in the pixel share".
-- If a program fails with "too large to record durably", make the bands smaller: change 200,000 to 100,000.
+- A page that hasn't settled (a spinner, an entrance) is counted as it shows: `page.ready({})` or `page.snapshot({ until: { text } })` first.

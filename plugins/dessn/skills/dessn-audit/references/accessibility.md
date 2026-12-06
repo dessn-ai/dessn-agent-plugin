@@ -39,8 +39,7 @@ const FOCUS = String.raw`() => {
 }`
 
 const tab = async page => {
-  await page.send({ method: 'Input.dispatchKeyEvent', params: { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 } })
-  await page.send({ method: 'Input.dispatchKeyEvent', params: { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 } })
+  await page.press({ key: 'Tab' })
   return run(page, FOCUS)
 }
 const stops = []

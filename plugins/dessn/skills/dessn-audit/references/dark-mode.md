@@ -28,15 +28,15 @@ These can disagree. For example, the app can switch its own tokens by class whil
 const THEME = String.raw`() => ({ html: document.documentElement.className, attrs: [...document.documentElement.attributes].filter(a => a.name !== 'class').map(a => a.name + '=' + a.value),
   stored: (() => { try { return Object.fromEntries(Object.keys(localStorage).filter(k => /theme|mode|dark|appearance|scheme/i.test(k)).map(k => [k, localStorage.getItem(k)])) } catch { return 'unreadable' } })(),
   osDark: matchMedia('(prefers-color-scheme: dark)').matches, colorScheme: getComputedStyle(document.documentElement).colorScheme,
-  surface: getComputedStyle(document.body).backgroundColor })`
-// the OS path, for this program's page only: emulation lasts for the program that sets it
-await page.send({ method: 'Emulation.setEmulatedMedia', params: { features: [{ name: 'prefers-color-scheme', value: 'dark' }] } })
+  surface: getComputedStyle(document.body).backgroundColor,
+  // the OS path: how many rules sit under prefers-color-scheme: dark (a stylesheet of another origin can't be read and is skipped)
+  osRules: [...document.styleSheets].reduce((n, sheet) => { try { const walk = rules => [...rules].reduce((m, r) => m + (r.media && /prefers-color-scheme:\s*dark/.test(r.media.mediaText) ? r.cssRules.length : r.cssRules ? walk(r.cssRules) : 0), 0); return n + walk(sheet.cssRules) } catch { return n } }, 0) })`
 return run(page, THEME)
 ```
 
 Make the dark frames through the app's own switch. Set the choice the way the app stores it (the stored key or the setting in the data, not a click script). Reload, take a state, and make the frame from it with explodeState, so it keeps the same build and data as its light partner. Look at the new frame before ranking it: a frame that doesn't hold the theme shows light, and a pair of two light frames proves nothing.
 
-**When dark mode follows only the OS,** emulation can measure a page but can't make a frame. It lasts only the program that sets it, and a state token doesn't carry it. Make the dark side in a clone instead, with a preview-only change that forces dark. For example, switch Tailwind's dark variant to a class and set the class on html, or move the rules inside the `prefers-color-scheme: dark` block under a class. Make the dark frames from that clone. Say on the board, beside the claims it affects, how they were made, and list removing the preview code as a step in section 5.
+**When dark mode follows only the OS** (`osRules` above 0 and no class or attribute switches it), a program's page can't be told the OS is dark, and a state token wouldn't carry it. Make the dark side in a clone instead, with a preview-only change that forces dark. For example, switch Tailwind's dark variant to a class and set the class on html, or move the rules inside the `prefers-color-scheme: dark` block under a class. Make the dark frames from that clone. Say on the board, beside the claims it affects, how they were made, and list removing the preview code as a step in section 5.
 
 ## Evidence
 

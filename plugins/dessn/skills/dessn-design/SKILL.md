@@ -141,14 +141,16 @@ collections:
 - create inserts, edit updates, delete removes, and toggles (star, archive,
   done, read) persist on the row;
 - the query behind the list or thread reads the same collection, so the UI
-  updates: HTTP apps refetch through their own cache, and Convex, Zero and
-  `mock.ws` transports re-push when a collection changes.
+  updates: HTTP apps refetch through their own cache, Convex and Zero re-push
+  when a collection changes, and a `mock.ws` handler sends what changed.
 
 A collection (`mock.data(name, rows)` in a data file, `collections.<name>`
 inside Convex, GraphQL and tRPC handlers) has `all()`, `get(id)`,
 `where(fields)`, `insert(row)`, `update(id, patch)`,
 `upsert(id, create, patch?)` and `remove(id)`. `insert` assigns no id, so
-set one. An HTTP handler receives `{ url, params, options }` and has
+set one; ids compare with `===`, and route params are strings. Each call's
+arguments, answer and what it re-renders: `references/mock-api.md`,
+"Collections". An HTTP handler receives `{ url, params, options }` and has
 nothing else to read (no `body` or `request`): the request body is `options.body` (a string for
 JSON), the headers `new Headers(options?.headers)`, the query `new URL(url,
 location.origin)`; a handler with a status, and a GraphQL operation's handler (variables in, the operation's `data` out, wrapped by the engine), are in `references/authoring-contract.md`.
