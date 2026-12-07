@@ -28,9 +28,10 @@ The skills: `dessn` (start here), `dessn-design`, `dessn-board`, `dessn-audit`, 
 
 ## Install
 
-- **Claude Code:** from Claude's plugin directory, or one line that installs it and signs in (your browser opens Dessn:
-  press Allow): `claude plugin marketplace add dessn-ai/dessn-agent-plugin && claude plugin install dessn@dessn && claude mcp login plugin:dessn:dessn`.
-  A Claude Code session that was already open gets it with `/reload-plugins`.
+- **Claude Code:** from Claude's plugin directory, or this line, in a terminal or pasted into Claude Code:
+  `claude plugin marketplace add dessn-ai/dessn-agent-plugin && claude plugin install dessn@dessn`. Then sign in from
+  Claude Code: `/mcp`, pick `plugin:dessn:dessn`, choose Authenticate, and press Allow when Dessn opens (in a session that
+  was already open, `/reload-plugins` first). In a terminal, `claude mcp login plugin:dessn:dessn` signs in too.
 - **claude.ai, Claude Desktop, Cowork:** Dessn's connector in Claude's directory.
 
 You need a Dessn account: https://create.dessn.ai (the sign-in your agent opens makes one).

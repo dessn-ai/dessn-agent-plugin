@@ -9,7 +9,7 @@
     {
       "name": "dessn",
       "source": "./plugins/dessn",
-      "description": "Visualize your codebase and build as a designer, not a dev.",
+      "description": "Visualize your codebase and build as a team.",
       "category": "design"
     }
   ]
