@@ -1,38 +1,9 @@
 ---
 name: dessn-audit
-description: Design audits and proposed design-system changes on the canvas, with the product's real pages as evidence, such as a new colour, grey or colour token across pages, dark mode or theming, type scale, spacing and layout rhythm, component consistency (buttons, inputs, cards), contrast and accessibility, or a general review of polish across pages and window sizes. Use when the person asks what a change would look like across pages, whether something is consistent or holds up ("how does dark mode hold up", "are our buttons consistent"), or to review tokens, colours, type or spacing across the product. Not for mapping a user flow (dessn-board), designing one page, or a page that only shows the design system (dessn-design).
+description: Design audits and proposed design-system changes on the canvas, with the product's real pages as evidence - a new colour, grey or colour token across pages, dark mode or theming, type scale, spacing and layout rhythm, component consistency (buttons, inputs, cards), contrast and accessibility, or a general review of polish across pages and window sizes. Use when the person asks what a change would look like across pages, whether something is consistent or holds up ("how does dark mode hold up", "are our buttons consistent"), or to review tokens, colours, type or spacing across the product. Not for mapping a user flow (dessn-flows-plan), designing one page, or a page that only shows the design system (dessn-design-system).
 ---
 
 # Design audits on the canvas
-
-Over Dessn's MCP, every program this skill describes is one `use_dessn` call on the page: the same `canvas`, `project`, a frame handle's `f.files` and its live page (`(await canvas.frame(id)).preview.open({ route })` → `page.evaluate`, `page.snapshot`, `page.click`, `page.stateSnapshot`), and `codemode.describe()` lists each method. A small audit, as one program (it ran as written on a starter app):
-
-```js
-async () => {
-  const frame = (await canvas.frames({})).find(f => f.title === 'New project')
-  const page = await (await canvas.frame(frame.id)).preview.open({ route: '/?view=new' })
-  const hint = await page.evaluate({ expression: `(() => { const s = getComputedStyle(document.querySelector('.modal p')); return { color: s.color, size: s.fontSize } })()` })
-  await page.close({})
-  // Each finding on the board where it happens: numbered worst first, its words as the pointer's name, the fix as its detail.
-  const points = await canvas.point({ points: [
-    { frame: frame.id, element: '.modal p', name: '1 · Hint too faint', detail: `${hint.value.size} in ${hint.value.color}: under 4.5:1. Use the body ink.` },
-    { frame: frame.id, element: 'button:has-text("Create project")', name: '2 · Empty name, no word why', detail: 'Only the browser bubble. Say what to type.' },
-  ] })
-  await canvas.captionFrame({ frameId: frame.id, caption: 'Two fixes, worst first: the hint fails contrast; an empty name gets no message of ours.' })
-  await canvas.createTitle({ text: 'New project: accessibility', lede: 'Two fixes before it ships.', small: 'Audit · 25 Nov', heads: [frame.id] })
-  // The reasoning, not the findings, goes in a comment.
-  await canvas.postComment({ frameId: frame.id, text: 'Why the hint first: everyone reads it before typing, and at 3:1 it is the one line here that fails for most people.' })
-  return { points, board: await canvas.viewBoard({}) }
-}
-```
-
-The board look holds for every audit you make: the board carries frames, one title (`canvas.createTitle`), a head per beat (`createTitle({ level: 'section', num })`), captions (`canvas.captionFrame`) and pointers (`canvas.point`). Each finding is a numbered pointer into its element (`canvas.point({ frame, element: '<CSS selector>', name: '1 · <2–4 words>', detail: '<the fix>' })`, worst first), as the design agent points at what each caption names, and the frame's caption names its findings; the reasoning (why one fix first, what you tried) goes in a comment (`canvas.postComment({ frameId, text })`), never the findings themselves. Where the text below says a note or a plate (a head's note, values on a white panel, `updateHtml`), make it one of those, or a frame of the app that shows the values (a page whose code you write, skill dessn-design): an agent's note is refused, with the title or caption that says the same as its `nextCall`.
-
-| It says | Over the MCP |
-|---|---|
-| `skills.read` | The files in this skill's `references/`, or the resource `skill://dessn-audit/references/<file>`; `dessn_guide({ topic: 'audit' })` holds this file, `dessn_guide({ topic: 'audit-board' })` board-anatomy.md and writing.md |
-| `run(page, TEXT \| CENSUS \| TOKENS)`, `pixels(page)` | `page.evaluate({ expression: '(' + TEXT + ')({})' })` with the function's source from references/measuring.md (its answer is `{ value }`) |
-| `f.bash`, `f.nue` | Open where the frame's VM runs the project's code as `app`; elsewhere `f.files.grep` and `f.files.read` do the code reads |
 
 An audit board answers one question about the product's design for whoever decides, with the product's own pages as evidence. From afar it reads as the question, the answer, the recommendation and where the answer shows most. Up close, each claim has its number, its source and its pixels. This file holds what every audit shares. Each kind of audit has its own file in references/, and so do the measuring, the layout and the writing. Read the ones your request needs, when you need them.
 
@@ -54,7 +25,7 @@ How to read the table:
 - **Two rows fit.** Read both kind files. The one that names the decision sets the board's question, and the other adds its measure and a beat. For example, a new grey that must hold up in dark mode reads palette-change.md and dark-mode.md.
 - **An explain ask.** "How does our type scale work?" or "document our colours for the team" asks for no verdict. Use the kind file's yardstick, evidence and Today beat, under a title such as "How does Acme's type scale work?". Skip the verdict, risks and options unless the evidence turns up a problem.
 - **One page.** When the scope is a single page, its states, tabs and regions become the scope list, and the ranking unit is the cause or the region.
-- **Neighbouring skills.** A journey across pages belongs to dessn-board's "A user flow". A page that can't reach the state you need is a copy whose code shows it (dessn-design).
+- **Neighbouring skills.** A journey across pages belongs to dessn-flows-plan. A page that can't reach the state you need belongs to dessn-mocks.
 
 ## 2. Read in steps
 

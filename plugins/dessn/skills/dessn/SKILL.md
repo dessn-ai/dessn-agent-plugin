@@ -91,12 +91,18 @@ You do the design work yourself: a program edits a copy in seconds and you see e
 
 ## Which skill next
 
-- **dessn-design**: make or change designs on frames: explore the app, reuse its design system, variations as copies, check against pictures; for a new screen, directions or a bold change, a brief first and a look at each picture; a design-system sheet; a screen at phone, tablet and desktop widths.
-- **dessn-board**: lay out pages people read: boards of surfaces, flows with labelled arrows, diagrams, notes, sections, fitted frames.
-- **dessn-design-system**: a page that shows the app's design system: colours, type, spacing and radius, components as real frames, icons.
-- **dessn-audit**: a design audit or a proposed design-system change across screens, with the product's real screens as evidence. Auditing a flow step by step is a flow board (dessn-board).
-- **dessn-sync**: move code between the user's clone and Dessn, both ways, with git: push local changes onto a frame, and take a frame's change home into the clone.
-- **dessn-cloud-code**: work with the app's code in Dessn's cloud when there is no local checkout.
+<!-- dessn:skill-list -->
+- **dessn-audit**: Design audits and proposed design-system changes on the canvas, with the product's real pages as evidence - a new colour, grey or colour token across pages, dark mode or theming, type scale, spacing and layout rhythm, component consistency (buttons, inputs, cards), contrast and accessibility, or a general review of polish across pages and window sizes.
+- **dessn-board**: Lay out Dessn canvas pages a person can read without the chat, by the board and state rules Dessn's own design agent works by - what goes on a page and where, a page's states and variants side by side, titles, section heads, captions and notes, frames fitted to their content, and a look at the whole page before it is done.
+- **dessn-cloud-code**: Work with the app's code in Dessn's cloud when there is no local checkout.
+- **dessn-design**: Design on the person's Dessn canvas, the way Dessn's own design agent does.
+- **dessn-design-system**: The product's own design system as a reference page - colours as the theme groups them, type, spacing and radius, key components, icons, with real values.
+- **dessn-flows-plan**: Mapping a user flow or journey on the canvas as a flow board, laid out by the library's buildFlow in one call from a plan you write as data (the steps by lane, how each is reached, the arrows) - the steps in order under the page's heading, numbered and captioned, with arrows, notes and where people may get stuck.
+- **dessn-history**: A frame's version history - what each past agent turn asked for and changed, comparing the frame with an earlier version, restoring an earlier version, and undoing a restore.
+- **dessn-mocks**: Render and exercise the application's real routes and components with Dessn's mocking layer, and supply the data, auth, network, feature flags, consent and stored state they need through dessn.mocks.
+- **dessn-os-surfaces**: macOS surfaces of an Electron app, drawn from its real main-process code - menu bar, tray menu or custom tray panel, notifications, dialogs, dock and window chrome - in named app states (scenarios).
+- **dessn-sync**: Move code between the person's local clone of their app and Dessn with git, both ways, through the Dessn MCP.
+<!-- /dessn:skill-list -->
 
 ## Habits that help
 

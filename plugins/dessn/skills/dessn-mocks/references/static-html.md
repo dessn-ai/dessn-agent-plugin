@@ -1,0 +1,8 @@
+# Mocks on a static HTML site
+
+On a site of plain `.html` pages (the build's adapter is `static-html`) there are no components, providers or component state: each `.html` file is a page as it stands, at its extensionless URL, and a new page is a new `.html` file (dessn-engine, `references/static-html.md`, has every routing rule). HTTP mocks, data, switches and stored state work as everywhere else, with two limits:
+
+- Page scripts are not modules, so a module redirect (`mock.module`) never reaches them. Mock what they request over the network.
+- An image, book or file the page loads from its backend (`/files/<board>/<name>`, `/show/<id>/epub`) is a mock on that URL that answers the file: `mock.get('/files/:board/*', () => new Response(bytes, { headers: { 'content-type': 'image/jpeg' } }))`, its bytes a base64 string in a `dessn.mocks/data/` module (`Uint8Array.from(atob(text), (c) => c.charCodeAt(0))`) or made in the mock. It answers an `<img src>` the page sets as well as a fetch or an XHR (an XHR's `responseType` `arraybuffer` or `blob` gets the bytes), so neither the page's paths nor its markup change.
+- Mocks answer `fetch` and `XMLHttpRequest` from the moment the runtime loads. A `fetch` made while the page is still loading waits for the mocks; an `XMLHttpRequest` sent that early goes to the network.
+- A script or stylesheet of Dessn's that a page loads by URL (a fixture bridge, a font sheet, a preview copy of a page) lives in `.dessn/public/`, served at `/` beside the app's own files and never seen by the app's build or config (dessn-engine, "Dessn's own files"). The app's `public/` is its code: a config can inventory it at load and throw on a file it did not expect.
