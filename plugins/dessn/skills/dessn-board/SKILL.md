@@ -70,7 +70,7 @@ Each copy runs on a sandbox of its own: write its code with the app's own compon
 
 ## A board of screens (QA, review, an inventory)
 
-One program: `project.surfaces({})` lists the Library's screens (`route`, `name`, the words it `shows`, its `source`; `nextCursor` for the next 25); group them by the area of the app they belong to (their route's first segment), then per group a head (`createTitle({ level: 'section', num, text })`) and a frame each (`createFrame({ title: s.name, from: s.source, x, y })`, made without a height: each takes its page's height once pictured), and one title over the board saying what it is, for whom, as of which build.
+One program: `project.surfaces({})` lists the Library's screens (`route`, `name`, the words it `shows`, its `source`; `nextCursor` for the next 25); group them by the area of the app they belong to (their route's first segment), then per group a head (`createTitle({ level: 'section', num, text })`) and a frame each (`createFrame({ title: s.name, from: s.source, x, y })`, made without a height: each is as tall as its page where its page is measured already, else one screen; `height: 'content'` for a whole page), and one title over the board saying what it is, for whom, as of which build.
 
 ## A user flow
 
