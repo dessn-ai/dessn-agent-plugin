@@ -133,14 +133,14 @@ for (let i = 0; plan?.status?.state === 'starting' && i < 20; i++) { await new P
 if (!Array.isArray(plan?.frames)) return { os: false }   // no OS surfaces here: place none, say nothing
 if (plan.status.state !== 'ready') return { os: plan.status }
 // A view two states share ("Notification — Meeting detected") is named for its state too.
-const count = new Map(plan.frames.map(f => [f.name, plan.frames.filter(g => g.name === f.name).length]))
+const count = new Map(plan.frames.map(view => [view.name, plan.frames.filter(other => other.name === view.name).length]))
 const placed = []
 // System-made states no click reaches are worth a frame each when they look different: keep the frames that are a distinct design.
 const chosen = plan.frames
-for (const f of chosen) {
-  const name = count.get(f.name) > 1 && f.group.includes(' · ') ? `${f.name} · ${f.group.split(' · ').pop()}` : f.name
-  const surface = await canvas.createSurface({ pageId, sandboxId, name, route: f.route, group: f.group, size: { width: f.width, height: f.height } })
-  placed.push({ id: surface.id, name, route: f.route })
+for (const view of chosen) {
+  const name = count.get(view.name) > 1 && view.group.includes(' · ') ? `${view.name} · ${view.group.split(' · ').pop()}` : view.name
+  const surface = await canvas.createSurface({ pageId, sandboxId, name, route: view.route, group: view.group, size: { width: view.width, height: view.height } })
+  placed.push({ id: surface.id, name, route: view.route })
 }
 return placed
 ```
