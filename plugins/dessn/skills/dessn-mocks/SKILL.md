@@ -1,6 +1,6 @@
 ---
 name: dessn-mocks
-description: Render and exercise the application's real routes and components with Dessn's mocking layer, and supply the data, auth, network, feature flags, consent and stored state they need through dessn.mocks. Use when a page is blank, empty, stuck loading or behind a sign-in, consent or no-access wall; when mocking a whole app or many unmocked requests at once (one-pass scaffolding); when changing the records a page shows; when showing existing UI in a new frame or page, isolating or extracting UI embedded in a larger component, or composing existing features into a new page; when a real component must show a given state (a running turn, a list with items, an option on) or when exploring loading, error, empty or interactive states, or making send, create, edit and delete write the mock data; and for any change to preview records, fixtures, dessn.mocks/** or *.mock.ts files. Covers mounting and sharing real features without recreating the UI. Not for canvas layout, renames or questions, or build and compile failures.
+description: Render and exercise the application's real routes and components with Dessn's mocking layer, and supply the data, auth, network, feature flags, consent and stored state they need through dessn.mocks. Use when a page is blank, empty, stuck loading or behind a sign-in, consent or no-access wall; when mocking a whole app or many unmocked requests at once (one-run scaffolding); when changing the records a page shows; when showing existing UI in a new frame or page, isolating or extracting UI embedded in a larger component, or composing existing features into a new page; when a real component must show a given state (a running turn, a list with items, an option on) or when exploring loading, error, empty or interactive states, or making send, create, edit and delete write the mock data; and for any change to preview records, fixtures, dessn.mocks/** or *.mock.ts files. Covers mounting and sharing real features without recreating the UI. Not for canvas layout, renames or questions, or build and compile failures.
 ---
 
 # Render real application UI
@@ -125,7 +125,7 @@ export default defineMock({ behaviors: [
     const at = new Date().toISOString()
     messages.insert({ id: `msg-${Date.now()}`, threadId: params.id, role: 'user', text, createdAt: at })
     return messages.insert({ id: `msg-${Date.now()}-r`, threadId: params.id, role: 'assistant',
-      text: `Here is a first pass at "${text}": ...`, createdAt: at })
+      text: `Here is a first draft of "${text}": ...`, createdAt: at })
   }),
   mock.patch('/api/tasks/:id', ({ params, options }) => tasks.update(params.id, JSON.parse(String(options?.body)))),
   mock.delete('/api/tasks/:id', ({ params }) => ({ ok: tasks.remove(params.id) })),
@@ -197,7 +197,7 @@ file of 5 MB or more says so in its `note`.
   a page with a dozen naked requests): read `references/scaffolding.md`
   before writing any file (a first setup's `setup.createSandbox` starts
   the generator: see "What setup already did" there). It covers the
-  one-pass generator, GraphQL and tRPC helpers, Prisma models (`prisma.<model>`
+  one-run generator, GraphQL and tRPC helpers, Prisma models (`prisma.<model>`
   reads `mock.data('<Model>')`), storage and consent seeds, and list filters.
 - **A headless-CMS site** (Sitecore JSS / XM Cloud, Contentful, Sanity,
   Storyblok: a catch-all route and a component factory, the pages in the
@@ -266,13 +266,13 @@ return { file: briefs.file, statuses: [...new Set(rows.map(r => r.json.status))]
 
 The frame handle's `nue` object carries `errors`, `data`, `dataRows`,
 `dataWrite`, `dataWriteBatch` and `mocks`: `f.nue.mocks({ route: f.route })`.
-Pass the route: without one the call returns the whole app's map.
+Give it the route: without one the call returns the whole app's map.
 
 Library programs (Sol) call the flat forms, which act on the working sandbox
 when they name no `sandboxId`: `sandbox.data({})`, `sandbox.dataRows({ name })`,
 `sandbox.dataWrite({ name, edits })`, `sandbox.dataWriteBatch({ writes })`,
 `sandbox.mocks({ route })` and `sandbox.errors({ route })`; no handle is needed.
-Batch the work: write every mock file and data change a pass needs in one program, then open the pages that read them
+Batch the work: write every mock file and data change a round needs in one program, then open the pages that read them
 in that same program, rather than one endpoint or one row per program.
 
 ### When the API is the wrong tool
@@ -317,7 +317,7 @@ contract index (`dessn.mocks/data/app-contracts.json`, loaded by the generated
 `app-contracts.mock.ts`) from the app's validators (zod, valibot, yup, io-ts),
 its OpenAPI spec, the types its fetchers return and its models. A member a
 rule requires that a mock left out is filled (a list it left out is `[]`), a
-value the app's own validator would refuse is changed the least that passes,
+value the app's own validator would refuse is changed the least it accepts,
 and a request nothing answers gets its contract's answer instead of a miss.
 What was filled is on `window.__DESSN_MOCKS__.fills` and the answer's
 `x-dessn-filled` header; `dessn mock contracts show '<METHOD url>'` prints
@@ -356,7 +356,7 @@ made null, or is now answered by another mock, with the files and lines that
 read it. `setup.save` carries the same read as `touched.answers`. A change
 the app reads somewhere you did not look at is worth a look there; a change
 you meant (a smaller world) is just what you did. On one Library (11-08) a fix
-pass added a `GET */stores` handler that answered 3 stores where the older
+run added a `GET */stores` handler that answered 3 stores where the older
 handler answered 13. It also took the `internal=1` that Settings sends, to show
 only internal stores, as a request for external ones, so Settings then showed 1.
 
@@ -389,7 +389,7 @@ that holds for every user type.
 The app's own sign-in flows end in a signed-in session on the mocks, so a person or the design agent walks them in Play to the app behind them. What the generated mocks give (11-24):
 
 - A GraphQL field whose type is a challenge or a session (`nextStep: AuthChallenge | AuthSession`, an interface of MFA steps and a token payload) answers the challenge where a mutation starts sign-in or sign-up (its code screen shows) and the session, with tokens, where one answers it (`answer`, `verify`, `confirm`, `complete`, `submit`…). Ziina's iOS Library, before: the SMS code was answered with another `AuthChallenge`, the app had no access token ("Access token is missing") and sign-up stopped at the code screen.
-- A code, password or link a person submits to a sign-in endpoint of the app's own API (`/auth/otp/verify`, `/login`, `/mfa/verify`, `/magic-link/callback`) signs the frame's session row in, so the next page reads signed in. Supabase's `verifyOtp` and `mfa.challenge`/`mfa.verify`, Clerk's `attemptFirstFactor`, `attemptSecondFactor` and the sign-up verifications with `setActive`, and Firebase's phone confirm and e-mail link complete the same way.
+- A sign-in a person submits (a code, a link or the login form) to an endpoint of the app's own API (`/auth/otp/verify`, `/login`, `/mfa/verify`, `/magic-link/callback`) signs the frame's session row in, so the next page reads signed in. Supabase's `verifyOtp` and `mfa.challenge`/`mfa.verify`, Clerk's `attemptFirstFactor`, `attemptSecondFactor` and the sign-up verifications with `setActive`, and Firebase's phone confirm and e-mail link complete the same way.
 - An iOS Library's generated GraphQL mocks have a `newcomer` scenario beside the signed-in personas: signed up, its account in its onboarding state, its onboarding flags not set, its steps (sign-up challenges, a checklist) still to do and no history. Each step a mutation answers is done, and once none that blocks is left the account is a returning user's. Its tokens are `…dessn-newcomer`, as each persona's are `…dessn-<persona>` (the first persona's plain `dessn`).
 - A mock you write for a sign-in answers the same way: the step that answers a challenge answers a session (tokens the app keeps, a user), never the challenge again.
 - Hosted sign-in pages and outside services the preview can't reach are stood in by the engine, working (11-26): a start to WorkOS AuthKit, Auth0's Universal Login or Cognito's hosted UI (or the app's backend start that names one, `/api/LoginWorkos`) draws the service's sign-in or sign-up page in the frame, and submitting it signs the persona in and comes back with a code the service's token endpoint (answered by the engine) exchanges; Cognito's and Auth0's APIs (Amplify SRP, passwordless) answer as the persona. A Google, Mapbox or tile-server map whose key is locked to the customer's domain is drawn on the page with the app's own markers, shapes and clicks. Pages carrying `auth:` or `map:` marks are handled; `globalThis.__DESSN_REAL_EMBEDS__ = ['google-maps']` keeps Google's map where the key works on the preview.
@@ -445,7 +445,7 @@ A web app's sign-up, log-in, onboarding and checkout arrive walked by the engine
 ## Gotchas
 
 - `data({ query })` narrows the listing by name, label, type, file and seed
-  values and reports `matchedOn`; the full listing is 200+ entries, so pass a
+  values and reports `matchedOn`; the full listing is 200+ entries, so give a
   query or filter by `name`/`consumedBy` in-program.
 - `mocks({ route })` is large (hundreds of boundaries, 130-160 KB per route)
   and omitting the route returns the whole app map. Filter in-program by
@@ -460,13 +460,13 @@ A web app's sign-up, log-in, onboarding and checkout arrive walked by the engine
   `file` field from `data()` already names the file you want.
 - Some collections report no idField, so their rows carry no `id` to select
   by; write by `index` from the latest `dataRows`, and re-read before a second
-  pass because `remove` and `append` shift indices.
+  round because `remove` and `append` shift indices.
 - `kind: "fixture"` entries are constants exported from behavior files
   (`rows` may be null); they are not editable through `dataRows`/`dataWrite`.
 - `ok: true` proves admission, not the render; a failed or interrupted write
   does not prove a rollback either, so re-read rows before retrying, and retry
   a batch with the same `idempotencyKey` and payload.
-- Many unmocked boundaries means one generator pass
+- Many unmocked boundaries means one generator run
   (`references/scaffolding.md`), never one file per endpoint.
 - Never add delays to mocks or invent readiness attributes; the engine waits
   for network and DOM activity itself.

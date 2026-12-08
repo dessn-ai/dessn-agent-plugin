@@ -5,7 +5,7 @@ The Dessn plugin for Claude's plugin directory: the Dessn MCP and Dessn's design
 <!-- copy:intro -->
 Dessn is the visual layer for designing and building with your agent. It renders your real app from its own code, with mocked data, so every page and its states (empty, error, a step of a flow) can sit side by side on a canvas your team clicks through and comments on. Your agent shows you the product instead of describing it.
 
-• See what's live: put every page of your app on one board, and click through any of them.
+• See what's live: put every page of your app on one board, and click through any of them. On Pro, sync it with prod anytime.
 • Map entire journeys: lay out a user flow as a board of real screens, labeled arrows and notes your team can comment on.
 • See every state: show a page in its empty, error and edge states, from your app's own routes and mock data.
 • See what's drifting: audit screens against your app's own components and tokens, with a note pinned where each one drifts.

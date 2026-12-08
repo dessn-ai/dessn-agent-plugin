@@ -166,7 +166,7 @@ export default defineMock({ behaviors: [
     const at = new Date().toISOString()
     messages.insert({ id: `msg-${Date.now()}`, threadId: params.id, role: 'user', text, createdAt: at })
     return messages.insert({ id: `msg-${Date.now()}-r`, threadId: params.id, role: 'assistant',
-      text: `Here is a first pass at "${text}": ...`, createdAt: at })
+      text: `Here is a first draft of "${text}": ...`, createdAt: at })
   }),
   mock.patch('/api/tasks/:id', ({ params, options }) => tasks.update(params.id, JSON.parse(String(options?.body)))),
   mock.delete('/api/tasks/:id', ({ params }) => ({ ok: tasks.remove(params.id) })),
