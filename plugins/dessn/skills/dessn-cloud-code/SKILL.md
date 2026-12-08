@@ -25,8 +25,7 @@ async () => {
   const around = await f.files.read({ path: hit.file, from: hit.line - 2, to: hit.line + 2 })
   const edit = await f.files.edit(hit.file, { oldString: 'Give your next project a name.', newString: 'What should we call it?' })
   const errors = await f.nue.errors().catch(e => e.message)                     // build and type errors, where the VM runs as app
-  await canvas.wait({ frameId: copy.id, until: 'pictured' })
-  await canvas.screenshot({ frameId: copy.id })                                  // its picture comes back beside the answer
+  // no wait and no screenshot: the answer brings the edit's build, type check and picture (one still being taken: the next answer)
   await canvas.captionFrame({ frameId: copy.id, caption: 'The dialog asks "What should we call it?" where it gave an order.' })   // what a person sees; the file goes in the answer
   return { at: `${hit.file}:${hit.line}`, around: around.content, edit, errors }
 }
@@ -38,7 +37,7 @@ Then give the person the page link and say what you found in their terms: which 
 - **Find the code.** `f.files.grep` the exact words on screen: each match has `file`, `line` and the lines `around` it. Nothing? Try a shorter piece: text may be split over elements, come from mock data (`dessn.mocks/`), or be uppercased by CSS. Then grep the component's name for where it is used; `glob` and `path` narrow it. `f.files.read({ path, from, to })` reads lines, `f.files.read([paths])` several files.
 - **Copy, always.** Writing a frame changes it for everyone who sees the page, so change a copy (`createFrame({ frame, copy: true })`, its own sandbox). A change that shows only in a state (an empty list, a search with no results, another tab): give the original that state's route (`route: '/?view=completed&search=zzz'`), and the copy keeps it. If no route reaches the state, say so; change the app's sample data only when the person asks.
 - **Edit.** `f.files.edit(path, { oldString, newString })`, `oldString` copied from what you read: all or nothing, and a miss answers the file's nearest lines (`near`).
-- **Check and look.** `f.nue.errors()` and `f.nue.typeDiagnostics(files)` open where the frame's VM runs the project's code as the non-root `app` user (projects reach it in waves; elsewhere they refuse, saying when, so catch it as above). The picture is the check everywhere: `canvas.wait({ frameId, until: 'pictured' })`, then `canvas.screenshot({ frameId })`.
+- **Check and look.** `f.nue.errors()` and `f.nue.typeDiagnostics(files)` open where the frame's VM runs the project's code as the non-root `app` user (projects reach it in waves; elsewhere they refuse, saying when, so catch it as above). The picture is the check everywhere: a program that wrote a frame answers with its build and picture by itself (one still being taken comes on the next answer); `canvas.screenshot({ frameId })` takes one in the program.
 - **A program past ~40 s** answers `status: 'working'`: call `use_dessn` again with the same `page` and `key` and no `code`. `codemode.describe()` lists every method; `dessn_guide` topic `files` has the rest.
 
 ## Undo

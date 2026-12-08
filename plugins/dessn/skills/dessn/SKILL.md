@@ -62,8 +62,7 @@ async () => {
   const around = await f.files.read({ path: hit.file, from: hit.line - 2, to: hit.line + 2 })
   const edit = await f.files.edit(hit.file, { oldString: 'Give your next project a name.', newString: 'What should we call it?' })
   const errors = await f.nue.errors().catch(e => e.message)                     // build and type errors, where the VM runs as app
-  await canvas.wait({ frameId: copy.id, until: 'pictured' })
-  await canvas.screenshot({ frameId: copy.id })                                  // its picture comes back beside the answer
+  // no wait and no screenshot: the answer brings the edit's build, type check and picture (one still being taken: the next answer)
   await canvas.captionFrame({ frameId: copy.id, caption: 'The dialog asks "What should we call it?" where it gave an order.' })   // what a person sees; the file goes in the answer
   return { at: `${hit.file}:${hit.line}`, around: around.content, edit, errors }
 }

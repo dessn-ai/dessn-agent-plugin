@@ -73,14 +73,13 @@ async () => {
   const before = (await canvas.frames({})).find(f => f.title === 'Dashboard')
   const after = await canvas.createFrame({ frame: before.id, copy: true, title: 'After · Says what waits' })
   const [hit] = await (await canvas.frame(before.id)).files.grep('Big ideas. Small steps', { fixed: true })
-  await canvas.wait({ frameId: after.id, until: 'ready' })
-  const f = await canvas.frame(after.id)
+  const f = await canvas.frame(after.id)                    // no wait: the write waits for the copy's VM itself
   const edit = await f.files.edit(hit.file, { oldString: 'Big ideas. Small steps. Everything you’re working on, right here.', newString: 'Two projects are waiting on you today.' })
   await canvas.captionFrame({ frameId: before.id, caption: 'The line under the greeting says nothing about the work.' })
   await canvas.captionFrame({ frameId: after.id, caption: 'It says what is waiting on you.' })
   await canvas.createTitle({ text: 'A greeting that says what is next', lede: 'Same page, one line changed.', small: 'Dashboard · 25 Nov', heads: [before.id, after.id] })
-  const shot = await canvas.screenshot({ frameId: after.id })
-  return { applied: edit.applied, error: edit.error, picture: shot.url }
+  // No wait and no screenshot: the answer brings the edit's build, type check and picture (a picture still being taken comes on the next answer).
+  return { applied: edit.applied, error: edit.error }
 }
 <!-- /dessn:before-after-example -->
 ```
@@ -105,7 +104,7 @@ In one program, its reads side by side (`Promise.all`):
 
 - **The page the person gave.** A page link, or a page they named, is where the work goes: beside the original on it (`canvas.frames()` lists its frames with `x, y, width, height`). Only when they gave none, make one: `canvas.createPage({ title })` (its team sees it, never anyone outside it; `isPrivate: true` keeps it to the person, when they ask). Tell them who can see it.
 - **The original on it**, when it isn't there yet: `canvas.createFrame({ title, from: item.source })`.
-- **Each variation is a copy**: `canvas.createFrame({ frame: original.id, copy: true, title: 'Dashboard · compact' })`, which lines up beside the original with no x or y, each next copy right of the last: options for one screen read as one row. A copy runs on its own sandbox with the original's code; `canvas.wait({ frameId, until: 'ready' })` before its first write. The original stays as it is.
+- **Each variation is a copy**: `canvas.createFrame({ frame: original.id, copy: true, title: 'Dashboard · compact' })`, which lines up beside the original with no x or y, each next copy right of the last: options for one screen read as one row. A copy runs on its own sandbox with the original's code; its first write waits for that sandbox by itself, so no `canvas.wait` before it. The original stays as it is.
 - **A mock of a change** ("mock: the settings page gets a Billing tab") is the same: the frame of the screen it changes, copied, with the change written in its code, so the mock is the app itself with the change and plays. Its caption says what changed.
 - **A flow, a frame per step**: build the flow into the app's own components on one copy, then each step is that copy's state (`canvas.explodeStates({ frameId: copy.id, states: [{ state: '/?view=new&step=colour', title: '2 · Colour' }, …] })`), so Play on any step clicks on from there and one edit reaches every step. The parameter sets where the real component starts (`useState(() => params.get('step') ?? 'name')`), and what each step writes is answered by the copy's mocks, so the person presses on to the next step; a failure step is the mock answering that failure. A screen drawn over the page whose buttons do nothing, or a dialog pinned open in code, plays as a picture: each state frame's `plays` says `live` or `still`, and a press from each step (section 5) shows it moves on.
 - **Phone, tablet and desktop side by side**: states of the original's own sandbox at each width, `canvas.explodeStates({ frameId: original.id, states: [{ state: original.route, title: 'Phone' }], width: 390, height: 844 })` (and 834 for a tablet). Each is the same code at another width, so a fix to that code shows in all of them; `copy: true` at a width makes a separate sandbox instead, for a variant. A phone layout keeps what the desktop gives, the way phone apps do: the brand and a way to each of the app's places in one row at the top (the logo and a menu button with the sidebar's other parts behind it, or the 2 or 3 places as tabs), the main action, body text of 14 to 16 px. A sidebar dropped leaves no way around; one stacked whole above the page pushes the page's own heading off the first screen.
