@@ -81,8 +81,8 @@ Result:
 ```
 
 - `index` is the row's current position and the address `dataWrite` uses.
-- `json` is the parsed row when it is expressible as JSON; `text` is the row's
-  source literal (always present).
+- `json` is the parsed row when it is expressible as JSON; `text` is the row's source
+  literal (always present).
 - `editable: false` means the row cannot be edited through this API
   (typically because it is not a plain object literal); change the file instead.
 - When the collection declares an id field, `dataRows` reports it and `id` in
@@ -115,8 +115,8 @@ rejected before dispatch.
 - `fieldPath`: non-empty string naming the field to replace (for example
   `status` or `metadata.objective`).
 - `text`: non-empty source text, at most 4096 characters, spliced into the
-  file literally (`replaceText` swaps one row's source; `appendText` adds
-  source after the last row).
+  file literally (`replaceText` swaps one row's source; `appendText` adds source
+  after the last row).
 
 Result: `{ ok, ... }`; on rejection `{ ok: false, error }`. `ok: true` means
 the file was edited and hot-applied, not that the rendered page changed. A

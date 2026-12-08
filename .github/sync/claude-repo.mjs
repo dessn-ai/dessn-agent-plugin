@@ -51,6 +51,26 @@ const MANIFEST_FIELDS = ['name', 'version', 'description', 'author', 'homepage',
 /** The directory's bound on a plugin's files other than images, together (its rule, not ours). */
 export const DIRECTORY_TEXT_MAX = 500 * 1024
 const IMAGE = /\.(?:png|jpe?g|gif|webp|ico|svg)$/iu
+/**
+ * Markdown the directory reads as shell (12-08, 1.0.178's last warning, "May use a credential from the user's machine", on the
+ * mocks guide: a prose line starting `export`/`set` read as an environment dump beside a `${…}` word, plus an indented code sample):
+ * outside fenced blocks, no line starts with a shell word, and no code sits indented instead of fenced.
+ */
+const SHELL_LINE = /^\s*(?:export|set|env|printenv|unset|source)\b/u
+const INDENTED_CODE = /^ {4,}(?:export|import|const|let|mock\.|return)\b/u
+function markdownShellProblems(name, text) {
+  const problems = []
+  let fenced = false
+  let prevBlank = true
+  text.split('\n').forEach((line, i) => {
+    if (/^\s*(?:```|~~~)/u.test(line)) fenced = !fenced
+    else if (!fenced && SHELL_LINE.test(line)) problems.push(`${name}:${i + 1}: a line outside a code block starts with a shell word ("${line.trim().slice(0, 40)}")`)
+    else if (!fenced && prevBlank && INDENTED_CODE.test(line)) problems.push(`${name}:${i + 1}: code indented instead of fenced`)
+    prevBlank = line.trim() === ''
+  })
+  return problems
+}
+
 /** What makes an SVG more than a drawing to the directory (its words: script, <style>, animation, link, embedded image, document type). */
 const SVG_NOT_DRAWING = /<(?:script|style|animate|set|a|image|foreignObject|!DOCTYPE)\b|\b(?:on[a-z]+|xlink:href|href)\s*=/iu
 /**
@@ -163,6 +183,7 @@ export function directoryCheck(files) {
     if (!/(?:^|\/)(?:LICENSE|[^/]+\.(?:md|txt|json|ya?ml))$/u.test(name)) problems.push(`${name}: not Markdown, text, JSON, YAML or an allowed image`)
     if (bytes.includes(0)) problems.push(`${name}: a NUL byte`)
     if (bytes.subarray(0, 2).toString() === '#!') problems.push(`${name}: starts with #!`)
+    if (/\.md$/u.test(name)) problems.push(...markdownShellProblems(name, bytes.toString('utf8')))
   }
   const manifest = files.find((file) => file.path === `${PLUGIN}.claude-plugin/plugin.json`)
   if (manifest && 'hooks' in JSON.parse(textOf(manifest.text))) problems.push('.claude-plugin/plugin.json: hooks')

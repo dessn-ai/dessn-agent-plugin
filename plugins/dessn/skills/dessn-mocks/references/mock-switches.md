@@ -62,8 +62,8 @@ mock.switch('users', { ok, loading, error }, {
 ```
 
 The third argument tells the panel how to show the switch and its options instead of
-guessing from the keys. `glyph` is a free string the panel maps to an icon; the suggested
-set: `skeleton`, `error`, `empty`, `many`, `long-text`, `offline`, `slow`. Labels and glyphs
+guessing from the keys. `glyph` is a free string the panel maps to an icon; the suggested set:
+`skeleton`, `error`, `empty`, `many`, `long-text`, `offline`, `slow`. Labels and glyphs
 are cut to 120 characters. Info for an option the switch does not have, or of the wrong
 shape, is noted in `problems` and left out. `switches.list` adds `label`, `glyph` and
 `optionInfo: { [option]: { label?, glyph?, range?, default? } }` only where declared, so

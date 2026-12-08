@@ -146,8 +146,8 @@ collections:
 A collection (`mock.data(name, rows)` in a data file, `collections.<name>`
 inside Convex, GraphQL and tRPC handlers) has `all()`, `get(id)`,
 `where(fields)`, `insert(row)`, `update(id, patch)`,
-`upsert(id, create, patch?)` and `remove(id)`. `insert` assigns no id, so
-set one; ids compare with `===`, and route params are strings. Each call's
+`upsert(id, create, patch?)` and `remove(id)`. `insert` assigns no id, so set
+one; ids compare with `===`, and route params are strings. Each call's
 arguments, answer and what it re-renders: dessn-mocks' `references/mock-api.md`,
 "Collections". An HTTP handler receives `{ url, params, options }` and has
 nothing else to read (no `body` or `request`): the request body is `options.body` (a string for

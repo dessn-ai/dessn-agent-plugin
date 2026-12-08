@@ -12,8 +12,8 @@ bundle alias.
 Use registered behaviors from `@dessn/mocking`: `mock.get/post/any` or
 `mock.http(method, url, handler)` answer HTTP requests, `mock.data(name, rows)`
 creates a shared editable collection, and `mock.setup` initializes preview
-state. HTTP and setup behaviors must be reachable from the mock file's default
-export, usually `export default defineMock({ behaviors: [...] })`:
+state. HTTP and setup behaviors must be reachable from the mock file's default export,
+usually `export default defineMock({ behaviors: [...] })`:
 
 ```ts
 import { defineMock, mock } from '@dessn/mocking'
@@ -43,7 +43,7 @@ mock.post('/api/teams/:teamId/invites', ({ url, params, options }) => {
   const page = new URL(url, location.origin).searchParams.get('page') // the query string is in url
   if (!body.email) return new Response(JSON.stringify({ error: 'Email is required' }),
     { status: 422, headers: { 'Content-Type': 'application/json' } }) // a Response is sent as it is
-  return invites.insert({ id: `inv-${Date.now()}`, teamId: params.teamId, email: body.email })  // a value is sent as JSON, status 200
+  return invites.insert({ id: 'inv-' + Date.now(), teamId: params.teamId, email: body.email })  // a value is sent as JSON, status 200
 })
 ```
 
@@ -369,8 +369,8 @@ by default (`delay`), so a reader on `response.body.getReader()` or an `EventSou
 import beyond `mock`: the engine loads their layer when a mock file names `sse`, `eventStream` or `textStream`.
 
 - `mock.sse(url, events, { method?, delay?, status?, headers?, id?, priority? })` is a rule, like `mock.get`: it answers
-  a `fetch` with a `text/event-stream` body and an `EventSource` with the same events (any method unless `method` is
-  set). `events` is an array or a handler `({ url, params, options }) => events` (it may be async). An event is a string
+  a `fetch` with a `text/event-stream` body and an `EventSource` with the same events (any method unless `method` is set).
+  `events` is an array or a handler `({ url, params, options }) => events` (it may be async). An event is a string
   (sent as `data:` lines) or `{ event?, data, id?, retry? }`, where `data` that is not a string is sent as JSON. After
   its events, a matched `EventSource` stays open without reconnecting, like a live stream with nothing new to say.
   The EventSource stand-in is installed only while a `mock.sse` rule exists; an `EventSource` that no rule matches is
@@ -382,16 +382,18 @@ import beyond `mock`: the engine loads their layer when a mock file names `sse`,
   (`text/plain` unless `contentType` says otherwise): for an app that parses its own protocol off the body (newline
   JSON, the AI SDK's text stream).
 
-    export default defineMock({ behaviors: [
-      mock.sse('/api/notifications/stream', [
-        { event: 'notification', data: { id: 'n1', title: 'Build finished' } },
-        { event: 'notification', data: { id: 'n2', title: 'Review requested' }, id: '2' },
-      ]),
-      mock.post('*/api/chat', ({ options }) => {
-        const { messages = [] } = JSON.parse(String(options?.body ?? '{}'))
-        return mock.eventStream([...replyChunks(messages.at(-1)), '[DONE]'], { delay: 40 })
-      }),
-    ] })
+```ts
+export default defineMock({ behaviors: [
+  mock.sse('/api/notifications/stream', [
+    { event: 'notification', data: { id: 'n1', title: 'Build finished' } },
+    { event: 'notification', data: { id: 'n2', title: 'Review requested' }, id: '2' },
+  ]),
+  mock.post('*/api/chat', ({ options }) => {
+    const { messages = [] } = JSON.parse(String(options?.body ?? '{}'))
+    return mock.eventStream([...replyChunks(messages.at(-1)), '[DONE]'], { delay: 40 })
+  }),
+] })
+```
 
 Send the event names, `data` shapes and end marker (`[DONE]`, a final `event: end`) the app's parser reads: read
 them from its client code. A chat reply's full recipe, with the AI SDK's headers, is `chat-replies.md`.
@@ -400,8 +402,8 @@ them from its client code. A chat reply's full recipe, with the AI SDK's headers
 
 An Angular service replaced whole from a mock (a subclass that stays `@Injectable()` under its export name) has a worked example in `dessn-engine` `references/angular.md`, "Data a route loads".
 
-For an incompatible nonvisual data/auth/runtime module, inspect its exact
-source-facing import specifier, resolved source and every consumed export
+For an incompatible nonvisual data/auth/runtime module, inspect its exact source-facing
+import specifier, resolved source and every consumed export
 before changing it. A scaffold that cannot resolve the target needs inspection
 of the app root, aliases and importers; do not guess a different package or
 assume the export surface. Path-like redirect targets resolve against appRoot;
@@ -434,8 +436,7 @@ mock.module('@hcaptcha/react-hcaptcha', { default: CaptchaStandIn })
   is awaited, so `async () => ({ ...(await import('<real:x>')), one: stub })`
   keeps the real module and overrides one name.
 - A name the file exports itself is the file's (`export const x = …`,
-  `export * from '<real:…>'`); the value only adds what the file does not
-  export.
+  `export * from '<real:…>'`); the value only adds what the file does not export.
 - A name the app imports that neither has reads an inert stand-in, with a
   `[dessn:mock] module mock … has no export 'x'` warning in the build and the
   page's console. The build goes on; add the key when the page needs it to do
@@ -456,8 +457,8 @@ mock.module('@app/session', { readSession })
 
 Use the actual consumer's return shape. The literal `<real:@app/session>`
 specifier accesses the original module without redirecting back to the mock.
-Explicit named exports override `export *`. If the real module has a default
-export that should survive, also add `export { default } from '<real:@app/session>'`:
+Explicit named exports override `export *`. If the real module has a default export
+that should survive, also add `export { default } from '<real:@app/session>'`:
 `export *` never includes default, and a file that passes the real module
 through gets no default from its exports object unless it has a `default` key.
 Keep module redirects separate from HTTP/data/setup behavior

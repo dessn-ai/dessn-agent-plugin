@@ -16,8 +16,8 @@ signed-out routes · Every other module
 ## Collections (`mock.data`)
 
 `export const tasks = mock.data(name, seedRows, { idField?, typeName?, label? })` in a `dessn.mocks/data/*.data.mock.ts`
-file returns the collection (`MockCollection<T>`, `types/@dessn/mocking/store.d.ts`). Handlers reach it by importing that
-export, or as `collections.<name>` (or `collections.get(name)`) in GraphQL, Convex and tRPC handlers, or
+file returns the collection (`MockCollection<T>`, `types/@dessn/mocking/store.d.ts`). Handlers reach it by importing that export,
+or as `collections.<name>` (or `collections.get(name)`) in GraphQL, Convex and tRPC handlers, or
 `mockDb.collection(name)`; an unknown name is `undefined`. Every row a call returns is a copy: changing it writes nothing.
 
 A row's id is its `idField`, else the first of `id`, `_id`, `key`, `uuid` that holds a string or number, else its index.

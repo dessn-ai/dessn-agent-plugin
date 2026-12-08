@@ -74,8 +74,8 @@ export default defineMock({ behaviors: [
 
 - Replies are rows (`replies` in the data file, such as
   `{ id: 'default', keywords: [], tool: null, text: '…' }`): one per
-  suggested prompt the empty state offers, one per selectable tool or
-  source, and a `default`. Write them in the product's language and domain,
+  suggested prompt the empty state offers, one per selectable tool or source,
+  and a `default`. Write them in the product's language and domain,
   never lorem ipsum.
 - A tool part needs a `toolName` the UI renders. Tools the app loads at
   runtime (MCP) are dynamic: add `dynamic: true` to both tool chunks.

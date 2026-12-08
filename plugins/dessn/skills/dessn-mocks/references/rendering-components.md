@@ -7,8 +7,8 @@ actual exports, framework and contracts in the application before using it.
 
 ## Find the feature, not just its primitives
 
-Start with the route or feature that owns the requested experience. Search
-source imports, exports and callers as well as saved pages. Follow route
+Start with the route or feature that owns the requested experience. Search source
+imports, exports and callers as well as saved pages. Follow route
 delegates to the implementation they render. A Button or Dialog primitive
 is useful, but does not replace an existing invitation form or connection
 flow. Check callers to distinguish the current feature from an older route
@@ -157,8 +157,8 @@ feature's presentation needs to change, modify or extend its implementation
 within the user's scope; keep unaffected handlers and states connected.
 
 Use fixtures for representative content and coherent entity relationships.
-Derive product rules, prices, permissions and validation from the existing
-source rather than inventing them as display copy. Variations should differ
+Derive product rules, prices, permissions and validation from the existing source
+rather than inventing them as display copy. Variations should differ
 along the requested design dimensions while preserving the applicable
 feature contracts.
 
