@@ -1,6 +1,6 @@
 {
   "name": "dessn",
-  "version": "1.0.181",
+  "version": "1.0.182",
   "description": "Visualize your codebase and build as a team.",
   "author": {
     "name": "Dessn",
@@ -19,5 +19,8 @@
     "dessn prototyping"
   ],
   "icon": "./assets/logo-square.svg",
-  "privacyPolicyUrl": "https://www.dessn.com/privacy"
+  "privacyPolicyUrl": "https://www.dessn.com/privacy",
+  "documentationUrl": "https://www.dessn.com/docs/mcp",
+  "supportUrl": "https://www.dessn.com/support",
+  "termsOfServiceUrl": "https://www.dessn.com/terms"
 }

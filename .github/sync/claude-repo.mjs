@@ -43,11 +43,21 @@ const CARRIED = /^(?:LICENSE|assets\/[^/]+|skills\/.+)$/u
  * session-fact.sh, plugin.json's `network`; 519 KiB of text). An SVG counts as an image when it only draws (no script, style,
  * animation, link or embedded image). So the store plugin carries no hook or script, the session note opens the entry skill
  * instead (the MCP's own instructions say the same to every client), its manifest keeps MANIFEST_FIELDS (Claude Code's own and
- * the listing's `icon` and `privacyPolicyUrl`, which the directory reads), and directoryCheck runs here so a sync never pushes a
+ * the listing's `icon`, `privacyPolicyUrl` and LISTING_LINKS, which the directory reads), and directoryCheck runs here so a sync never pushes a
  * copy the directory refuses. The everyday plugin (install.sh, mcp.dessn.ai) keeps its hook: Claude Code runs it there, and it says the
  * design agent's board rules before the first board (11-04).
  */
-const MANIFEST_FIELDS = ['name', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords', 'icon', 'privacyPolicyUrl']
+/**
+ * The listing's links the directory's form reads from the manifest (12-08, Lucie's 1.0.180 Listing step: "Documentation: Not set.
+ * Add documentationUrl to plugin.json"; Support and Terms fell back to the README). cffed8ca36 dropped them with `network`, which
+ * was the blocking field; these never were. directoryCheck refuses a manifest without them.
+ */
+const LISTING_LINKS = {
+  documentationUrl: 'https://www.dessn.com/docs/mcp',
+  supportUrl: 'https://www.dessn.com/support',
+  termsOfServiceUrl: 'https://www.dessn.com/terms',
+}
+const MANIFEST_FIELDS = ['name', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords', 'icon', 'privacyPolicyUrl', ...Object.keys(LISTING_LINKS)]
 /** The directory's bound on a plugin's files other than images, together (its rule, not ours). */
 export const DIRECTORY_TEXT_MAX = 500 * 1024
 const IMAGE = /\.(?:png|jpe?g|gif|webp|ico|svg)$/iu
@@ -172,7 +182,7 @@ export function claudeRepoFiles({ files, kit = path.join(here, 'claude'), via = 
   out.set(`${PLUGIN}.mcp.json`, jsonText({ mcpServers: { dessn: { type: 'http', url: storeUrl } } }))
   // The Claude Code manifest, with the one host it reaches declared (`claude plugin validate`: "Hosts not declared: list what
   // these parts reach under network.hosts"; the directory's policy review reads it) and the store listing's links.
-  const manifest = { ...JSON.parse(textOf(need(`${PLUGIN}.claude-plugin/plugin.json`))), repository: CLAUDE_REPOSITORY, icon: './assets/logo-square.svg' }
+  const manifest = { ...JSON.parse(textOf(need(`${PLUGIN}.claude-plugin/plugin.json`))), repository: CLAUDE_REPOSITORY, icon: './assets/logo-square.svg', ...LISTING_LINKS }
   out.set(`${PLUGIN}.claude-plugin/plugin.json`, jsonText(Object.fromEntries(MANIFEST_FIELDS.filter((key) => manifest[key] !== undefined).map((key) => [key, manifest[key]]))))
   out.set('README.md', withStoreAddress(withCopy(kitText('README.md'), textOf(need('README.md')), 'README.md'), mcpUrl, storeUrl))
   out.set(`${PLUGIN}README.md`, withStoreAddress(withCopy(kitText('plugin-README.md'), textOf(need(`${PLUGIN}README.md`)), `${PLUGIN}README.md`), mcpUrl, storeUrl))
@@ -213,7 +223,9 @@ export function directoryCheck(files) {
     if (/\.md$/u.test(name) && name.startsWith('skills/')) problems.push(...credentialWordProblems(name, bytes.toString('utf8')))
   }
   const manifest = files.find((file) => file.path === `${PLUGIN}.claude-plugin/plugin.json`)
-  if (manifest && 'hooks' in JSON.parse(textOf(manifest.text))) problems.push('.claude-plugin/plugin.json: hooks')
+  const fields = manifest ? JSON.parse(textOf(manifest.text)) : {}
+  for (const key of ['hooks', 'network']) if (key in fields) problems.push(`.claude-plugin/plugin.json: ${key}`)
+  for (const key of ['icon', 'privacyPolicyUrl', ...Object.keys(LISTING_LINKS)]) if (manifest && !fields[key]) problems.push(`.claude-plugin/plugin.json: no ${key} (the listing reads it)`)
   if (text > DIRECTORY_TEXT_MAX) problems.push(`files other than images: ${(text / 1024).toFixed(1)} KiB, over the directory's ${DIRECTORY_TEXT_MAX / 1024} KiB (hold a skill back in STORE_HELD)`)
   if (problems.length) throw new Error(`the store plugin breaks Claude's directory rules:\n- ${problems.join('\n- ')}`)
   return { textBytes: text }
