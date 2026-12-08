@@ -97,12 +97,21 @@ const STORE_WORDS = [
 const withStoreWords = (text) => STORE_WORDS.reduce((out, [from, to]) => out.replace(from, to), text)
 /** What the directory's scan reads as a person's credential (STORE_WORDS' comment), in Markdown outside fenced code. */
 const CREDENTIAL_WORD = /\b(?:credentials?|secrets?)\b/iu
+/**
+ * The real trigger of MCP_FORWARDS_CREDENTIAL_ENV on 1.0.178-1.0.182 (12-08, found by bisecting the directory's own ValidatePlugin
+ * on scratch branches; its params said `env: "pass $$,"`, credential_at skills/dessn-audit/references/measuring.md): prose
+ * "(pass `scope`, a selector, …)" reads as a subshell running `pass`, the password store, so the scan saw the installer's stored
+ * password going to the MCP server. "(give it `scope`, …)" cleared it; "to pass `x`", "or pass `x`", "; pass `x`" and a sentence's
+ * "Pass `x`" were never flagged. So no `pass` right after an opening parenthesis, outside code.
+ */
+const PASS_COMMAND = /(?:\(|\$\()\s*pass\s+\S/iu
 function credentialWordProblems(name, text) {
   const problems = []
   let fenced = false
   text.split('\n').forEach((line, i) => {
     if (/^\s*(?:```|~~~)/u.test(line)) fenced = !fenced
     else if (!fenced && CREDENTIAL_WORD.test(line)) problems.push(`${name}:${i + 1}: names a credential or secret ("${line.trim().slice(0, 60)}"): reword it in claude-repo.mjs STORE_WORDS`)
+    else if (!fenced && PASS_COMMAND.test(line)) problems.push(`${name}:${i + 1}: "(pass …" reads as the \`pass\` password store ("${line.trim().match(PASS_COMMAND)[0]}"): reword it ("give it", "send it")`)
   })
   return problems
 }

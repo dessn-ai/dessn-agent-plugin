@@ -44,7 +44,7 @@ const sweep = async (frameId, routes, fn, options) => (await canvas.frame(frameI
 
 **First find how this product writes tokens,** and build every search from that. It might use CSS variables (`--surface: #F4F4F4`), a Tailwind config (`colors.gray[50]`), a JS theme object (MUI's `palette.primary.main`, Chakra, styled-components) or SCSS variables (`$gray-50`). A search built for the wrong form counts zero.
 
-A token file says what a value should be, but what paints is decided in the page. A shared UI library, a theme provider or a CSS-in-JS runtime can inject its own copy after the app's file, and win. `TOKENS` resolves CSS variables where they render (pass `scope`, a selector, for a theme set on a wrapper). It returns the raw value and the sRGB hex it paints, whatever format it was written in. `DECLARED` lists every stylesheet rule that sets a variable, in cascade order, and the value that won. With equal selectors, the last rule wins. For a JS theme, read the value off an element that uses it (`getComputedStyle`).
+A token file says what a value should be, but what paints is decided in the page. A shared UI library, a theme provider or a CSS-in-JS runtime can inject its own copy after the app's file, and win. `TOKENS` resolves CSS variables where they render (give it `scope`, a selector, for a theme set on a wrapper). It returns the raw value and the sRGB hex it paints, whatever format it was written in. `DECLARED` lists every stylesheet rule that sets a variable, in cascade order, and the value that won. With equal selectors, the last rule wins. For a JS theme, read the value off an element that uses it (`getComputedStyle`).
 
 ```js
 const TOKENS = String.raw`({ names, scope }) => {
