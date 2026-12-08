@@ -15,14 +15,16 @@ creates a shared editable collection, and `mock.setup` initializes preview
 state. HTTP and setup behaviors must be reachable from the mock file's default
 export, usually `export default defineMock({ behaviors: [...] })`:
 
-    import { defineMock, mock } from '@dessn/mocking'
-    export const users = mock.data('users', [{ id: 'demo-user', name: 'Alex Kim' }])
-    export default defineMock({ behaviors: [
-      mock.get('/api/users', () => users.all()),
-      mock.setup(() => {
-        localStorage.setItem('selected-workspace-id', 'demo-workspace')
-      }, { id: 'preview-state' }),
-    ] })
+```ts
+import { defineMock, mock } from '@dessn/mocking'
+export const users = mock.data('users', [{ id: 'demo-user', name: 'Alex Kim' }])
+export default defineMock({ behaviors: [
+  mock.get('/api/users', () => users.all()),
+  mock.setup(() => {
+    localStorage.setItem('selected-workspace-id', 'demo-workspace')
+  }, { id: 'preview-state' }),
+] })
+```
 
 These paths, keys and rows are examples: read the actual consumer's contract.
 A URL matcher is a path (`/api/users`), with `:param` segments
@@ -34,14 +36,16 @@ A handler is called with `{ url, params, options }` and has nothing else to read
 fetched (relative when it wrote it so), `params` its `:segments`, and `options` is the app's own fetch init, so the method, headers and
 body are the ones it passed (`options` is undefined for a bare `fetch(url)`):
 
-    mock.post('/api/teams/:teamId/invites', ({ url, params, options }) => {
-      const body = JSON.parse(String(options?.body ?? '{}'))              // a JSON or text body arrives as a string (an iOS app's too); a binary one (image/*, octet-stream) as a Uint8Array
-      const accept = new Headers(options?.headers).get('accept')          // headers: an object, an array or a Headers
-      const page = new URL(url, location.origin).searchParams.get('page') // the query string is in url
-      if (!body.email) return new Response(JSON.stringify({ error: 'Email is required' }),
-        { status: 422, headers: { 'Content-Type': 'application/json' } }) // a Response is sent as it is
-      return invites.insert({ id: `inv-${Date.now()}`, teamId: params.teamId, email: body.email })  // a value is sent as JSON, status 200
-    })
+```ts
+mock.post('/api/teams/:teamId/invites', ({ url, params, options }) => {
+  const body = JSON.parse(String(options?.body ?? '{}'))              // a JSON or text body arrives as a string (an iOS app's too); a binary one (image/*, octet-stream) as a Uint8Array
+  const accept = new Headers(options?.headers).get('accept')          // headers: an object, an array or a Headers
+  const page = new URL(url, location.origin).searchParams.get('page') // the query string is in url
+  if (!body.email) return new Response(JSON.stringify({ error: 'Email is required' }),
+    { status: 422, headers: { 'Content-Type': 'application/json' } }) // a Response is sent as it is
+  return invites.insert({ id: `inv-${Date.now()}`, teamId: params.teamId, email: body.email })  // a value is sent as JSON, status 200
+})
+```
 
 Reuse existing collections and make queries/mutations read/write the same rows.
 
@@ -56,12 +60,14 @@ keep that state in a `mock.data` collection, or in a `let current = { ...record 
 copy, and answer with a new object; give the app `structuredClone(record)` or a
 spread when seeding it. A record read from a collection is a copy you may edit.
 
-    let current = { ...workspace }                    // the app's store froze `workspace` when the preview seeded it
-    mock.post('*/update-workspace', r => {
-      const body = JSON.parse(String(r.options?.body ?? '{}'))
-      current = { ...current, ...(body.input ?? body) }  // a new object each save: never Object.assign onto a seeded record
-      return { workspace: current }
-    })
+```ts
+let current = { ...workspace }                    // the app's store froze `workspace` when the preview seeded it
+mock.post('*/update-workspace', r => {
+  const body = JSON.parse(String(r.options?.body ?? '{}'))
+  current = { ...current, ...(body.input ?? body) }  // a new object each save: never Object.assign onto a seeded record
+  return { workspace: current }
+})
+```
 HTTP behaviors cover fetch and XHR, and the image loads of `<img src|srcset>`
 and `<picture>` sources: a GET mock for `/api/logo` draws the `<img>` too
 (answer `new Response(svgOrBytes, { headers: { 'Content-Type': 'image/svg+xml' } })`
@@ -94,10 +100,12 @@ The engine's auth facades (Clerk, Auth0, next-auth, Supabase and Firebase stand-
 generated auth-session mock is not read by the Clerk facade). To show a page signed out, or as another user, make that row a switch option and
 select it in the frame's route; the app's own sign-in wrapper stays as it is:
 
-    mock.switch('signed-in', {
-      yes: () => {},                                                      // the first option is the default: the Library's data
-      out: ({ session }) => session.update('current', { signedIn: false }),
-    })                                                                    // /dashboard?dessn_switch=signed-in:out
+```ts
+mock.switch('signed-in', {
+  yes: () => {},                                                      // the first option is the default: the Library's data
+  out: ({ session }) => session.update('current', { signedIn: false }),
+})                                                                    // /dashboard?dessn_switch=signed-in:out
+```
 
 Pages a visitor reaches without signing in show as a visitor sees them. The row reads signed out on its `signedOutRoutes`
 (the app's sign-in pages) and its `publicRoutes` (its public pages: `dessn mock generate` lists a marketing route group,
@@ -112,11 +120,13 @@ A page loading, or failing, is a switch option too: `$requests` holds the reques
 own loading state) or fails them with the protocol's error (its own error state). No handler changes and no `?state=` parameter: the pick
 switches live, captures of it finish, and a frozen state keeps it (`references/mock-switches.md`, "Loading and Error"):
 
-    mock.switch('users', {
-      ok: () => {},
-      loading: ({ $requests }) => $requests.hold('GET /api/users'),        // also 'graphql GetUsers', 'trpc user.list', 'convex users:list', 'WS wss://…'
-      error: ({ $requests }) => $requests.fail('GET /api/users', { status: 500, body: { message: 'Server error' } }),
-    })
+```ts
+mock.switch('users', {
+  ok: () => {},
+  loading: ({ $requests }) => $requests.hold('GET /api/users'),        // also 'graphql GetUsers', 'trpc user.list', 'convex users:list', 'WS wss://…'
+  error: ({ $requests }) => $requests.fail('GET /api/users', { status: 500, body: { message: 'Server error' } }),
+})
+```
 
 With the placeholder key Clerk's facade draws `<SignIn>`, `<SignUp>`, `<UserButton>`, `<UserProfile>`, `<OrganizationSwitcher>`
 and `<Waitlist>` in Clerk's default look with the app's appearance (engines from 2026-10-29; before that the first four drew nothing).
@@ -244,8 +254,10 @@ is a `mock.post` in the same file, answering from the same rows.
 
 Each generated behavior file's header cites its boundary and caller:
 
-    boundary  GET https://api.example/v1/things
-    caller    src/hooks/use-things.ts:19
+```text
+boundary  GET https://api.example/v1/things
+caller    src/hooks/use-things.ts:19
+```
 
 The expected response type is read AT that caller, in priority order:
 **callsite** (`client<Thing[]>({url})`) > **response-parse cast**
@@ -270,10 +282,12 @@ wrong shape. Behavior files should stay thin — match, look up, serve.
 with the operation's variables and `{ collections, operationName, document }`, and returns the operation's `data`: the root fields
 as the document selects them. The engine puts that under `data` itself. Without `endpoint` a graphql mock answers `*/graphql` only, so set `endpoint` to the path the app's client posts to (the Apollo `createHttpLink` `uri`, urql `url`, graphql-request URL, or the path of a `fetch` to GraphQL; `*/api/graphql` below stands for it):
 
-    mock.graphql.query('ListInvoices', ({ filters, first }, { operationName }) => {            // variables: { filters?: { status?: string }, first?: number }
-      const rows = invoices.all().filter(row => !filters?.status || row.status === filters.status)  // `invoices` is the app's mock.data collection
-      return { invoices: { __typename: 'InvoiceConnection', totalCount: rows.length, nodes: rows.slice(0, first ?? 20) } }
-    }, { endpoint: '*/api/graphql' })                            // the app's own client path; the page gets { "data": { "invoices": { "nodes": [ … ] } } }
+```ts
+mock.graphql.query('ListInvoices', ({ filters, first }, { operationName }) => {            // variables: { filters?: { status?: string }, first?: number }
+  const rows = invoices.all().filter(row => !filters?.status || row.status === filters.status)  // `invoices` is the app's mock.data collection
+  return { invoices: { __typename: 'InvoiceConnection', totalCount: rows.length, nodes: rows.slice(0, first ?? 20) } }
+}, { endpoint: '*/api/graphql' })                            // the app's own client path; the page gets { "data": { "invoices": { "nodes": [ … ] } } }
+```
 
 There is no helper to wrap the answer (no `ctx.gqlData`: "ctx.gqlData is not a function" answers the page `{ data: null, errors }`),
 and returning `{ data: { invoices } }` makes the page read `data.data.invoices`. The shape is the document's: a list field answers
@@ -289,11 +303,13 @@ Use the exact function path as the first argument. There is no deployment URL
 argument. Query, mutation, and action handlers all receive
 `(args, { collections })`:
 
-    mock.convex.query('posts:list', (_args, { collections }) =>
-      collections.posts.all())
-    mock.convex.mutation('posts:create', (args, { collections }) =>
-      collections.posts.insert(args))
-    mock.convex.action('posts:refresh', (args) => ({ refreshed: args }))
+```ts
+mock.convex.query('posts:list', (_args, { collections }) =>
+  collections.posts.all())
+mock.convex.mutation('posts:create', (args, { collections }) =>
+  collections.posts.insert(args))
+mock.convex.action('posts:refresh', (args) => ({ refreshed: args }))
+```
 
 The optional third argument is behavior metadata such as `{ priority, note }`.
 Collection edits only affect functions whose handler actually reads that
@@ -403,9 +419,11 @@ A compile-time redirect is `mock.module('<specifier>', exports)` with a literal
 target, in a dedicated non-JSX `*.mock.ts` file. Every importer of the target
 gets the file instead. The exports value is the module the app imports:
 
-    import { mock } from '@dessn/mocking'
-    import { CaptchaStandIn } from './captcha-stand-in'
-    mock.module('@hcaptcha/react-hcaptcha', { default: CaptchaStandIn })
+```ts
+import { mock } from '@dessn/mocking'
+import { CaptchaStandIn } from './captcha-stand-in'
+mock.module('@hcaptcha/react-hcaptcha', { default: CaptchaStandIn })
+```
 
 - Each key is a named export; `default` is the object's `default` key, else the
   object itself (as CommonJS interop reads `module.exports`). So
@@ -429,10 +447,12 @@ the caller actually observes the fixture; a successful hot rebuild alone is insu
 
 To override one export while preserving the real module's other exports:
 
-    import { mock } from '@dessn/mocking'
-    export * from '<real:@app/session>'
-    export const readSession = () => ({ userId: 'demo-user' })
-    mock.module('@app/session', { readSession })
+```ts
+import { mock } from '@dessn/mocking'
+export * from '<real:@app/session>'
+export const readSession = () => ({ userId: 'demo-user' })
+mock.module('@app/session', { readSession })
+```
 
 Use the actual consumer's return shape. The literal `<real:@app/session>`
 specifier accesses the original module without redirecting back to the mock.
@@ -453,7 +473,9 @@ not evidence that production credentials are required.
 
 ## The check loop
 
-    dessn mock check [appRoot] [--file <name.mock.ts>] [--json]
+```ts
+dessn mock check [appRoot] [--file <name.mock.ts>] [--json]
+```
 
 For every behavior file it re-reads the boundary's recorded type from the
 app's own TypeScript, evaluates the mock, and structurally compares what the
@@ -480,11 +502,13 @@ followed by its `caller` line. Inside a `/** */` header ANY `*/` closes the
 comment and breaks the build, so every `*/` in a URL is written `*\/`
 (`*\/api/runs/*\/full`), or the URL uses `:id` instead of `*`:
 
-    boundary  GET *\/api/v1/user
-    caller    src/hooks/use-user.ts:19
-    boundary  POST *\/api/v1/login
-    caller    src/hooks/use-login.ts:8
-    …  mock.get('*/api/v1/user', …), mock.post('*/api/v1/login', …)
+```ts
+boundary  GET *\/api/v1/user
+caller    src/hooks/use-user.ts:19
+boundary  POST *\/api/v1/login
+caller    src/hooks/use-login.ts:8
+…  mock.get('*/api/v1/user', …), mock.post('*/api/v1/login', …)
+```
 
 Each http behavior is judged against the pair whose method and URL claim it:
 `ANY` claims any method, and URLs compare after the same normalisation

@@ -3,6 +3,8 @@ name: dessn
 description: Start here for Dessn (create.dessn.ai), a design canvas where every frame is the person's real app running live from their own code. People who connected it ask in their own words, mostly without naming Dessn (design a new settings page, make variations of a page, a page I can click through, review our onboarding and propose changes, map our sign-up flow, show the checkout flow with each step and where errors go), and what they ask to see goes on their Dessn canvas as live frames they click through and share, where a local file or a written answer stays on this computer alone. Also when they mention Dessn, paste a create.dessn.ai link, lay out a board, review frames, or bring a Dessn design into their code. Covers connecting and signing in, finding their projects and pages (with none yet, setting their own app up from the folder you are in, or a starter app whose frames play when there is no app), which Dessn tool fits each job, and which Dessn skill to load next.
 ---
 
+Dessn is installed in this session: the Dessn MCP and Dessn's skills. Dessn shows UI (a screen, its states, variants, a redesign, a flow, a responsive layout, a review of a screen) as real frames of this app on the person's Dessn canvas: the app's own code, running with mocked data in Dessn's cloud, which the person opens, clicks and shares with nothing to install or start here. A code edit in this folder is visible to the person once they install, run and click through to it. The skills: dessn:dessn-design (a screen and its states), dessn:dessn-board (a board's layout), dessn:dessn-flows-plan (a flow), dessn:dessn-audit (an audit or review), and the rest of Dessn's design agent's own skills, each listed with what it is for. dessn_projects_search finds the person's project, and a frame's code comes home as a git patch.
+
 # Dessn: start here
 
 Dessn is a design canvas where every frame is the person's real app, running live from their own code. That gives you what a drawing canvas can't:
@@ -99,7 +101,6 @@ You do the design work yourself: a program edits a copy in seconds and you see e
 - **dessn-flows-plan**: Mapping a user flow or journey on the canvas as a flow board, laid out by the library's buildFlow in one call from a plan you write as data (the steps by lane, how each is reached, the arrows) - the steps in order under the page's heading, numbered and captioned, with arrows, notes and where people may get stuck.
 - **dessn-history**: A frame's version history - what each past agent turn asked for and changed, comparing the frame with an earlier version, restoring an earlier version, and undoing a restore.
 - **dessn-mocks**: Render and exercise the application's real routes and components with Dessn's mocking layer, and supply the data, auth, network, feature flags, consent and stored state they need through dessn.mocks.
-- **dessn-os-surfaces**: macOS surfaces of an Electron app, drawn from its real main-process code - menu bar, tray menu or custom tray panel, notifications, dialogs, dock and window chrome - in named app states (scenarios).
 - **dessn-sync**: Move code between the person's local clone of their app and Dessn with git, both ways, through the Dessn MCP.
 <!-- /dessn:skill-list -->
 

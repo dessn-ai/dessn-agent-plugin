@@ -14,8 +14,8 @@
 // What it holds:
 //   .claude-plugin/marketplace.json   the full plugin's (this repository as a Claude Code marketplace)
 //   LICENSE, README.md                MIT; claude/README.md with the store copy's blocks from the full plugin's README
-//   plugins/dessn/                    the full plugin's Claude Code manifest (with the one host it reaches and the store's
-//                                     links), .mcp.json at the store's address, skills/, assets/, the session note, LICENSE,
+//   plugins/dessn/                    the full plugin's Claude Code manifest (its standard fields only), .mcp.json at the
+//                                     store's address, skills/ (the entry skill opening with the session note), assets/, LICENSE,
 //                                     README.md (claude/plugin-README.md with the store copy's blocks)
 //   .github/                          the workflow and what it runs (this script, the two READMEs, sync.yml)
 // Not the Codex or Cursor manifests, nor their marketplaces.
@@ -35,13 +35,32 @@ export const CLAUDE_REPOSITORY = 'https://github.com/dessn-ai/dessn-agent-plugin
 export const CLAUDE_STORE_VIA = 'claude-dir'
 const PLUGIN = 'plugins/dessn/'
 /** The full plugin's files the store plugin carries (paths in plugins/dessn/): the rest is written below. */
-const CARRIED = /^(?:LICENSE|assets\/[^/]+|session-fact\.sh|session-start\.md|skills\/.+)$/u
+const CARRIED = /^(?:LICENSE|assets\/[^/]+|skills\/.+)$/u
+/**
+ * Claude's directory takes a plugin from an organization it hasn't verified only when it holds no hooks of any type, no scripts or
+ * files but Markdown, text, JSON, YAML and plain images, a manifest of the standard fields, and at most 500 KiB of files other than
+ * images together (12-08, Lucie's submission: "3 blocking" on 1.0.177: the SessionStart/UserPromptSubmit command hooks and
+ * session-fact.sh, plugin.json's `network`; 519 KiB of text). An SVG counts as an image when it only draws (no script, style,
+ * animation, link or embedded image). So the store plugin carries no hook or script, the session note opens the entry skill
+ * instead (the MCP's own instructions say the same to every client), its manifest keeps MANIFEST_FIELDS (Claude Code's own and
+ * the listing's `icon` and `privacyPolicyUrl`, which the directory reads), and directoryCheck runs here so a sync never pushes a
+ * copy the directory refuses. The everyday plugin (install.sh, mcp.dessn.ai) keeps its hook: Claude Code runs it there, and it says the
+ * design agent's board rules before the first board (11-04).
+ */
+const MANIFEST_FIELDS = ['name', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords', 'icon', 'privacyPolicyUrl']
+/** The directory's bound on a plugin's files other than images, together (its rule, not ours). */
+export const DIRECTORY_TEXT_MAX = 500 * 1024
+const IMAGE = /\.(?:png|jpe?g|gif|webp|ico|svg)$/iu
+/** What makes an SVG more than a drawing to the directory (its words: script, <style>, animation, link, embedded image, document type). */
+const SVG_NOT_DRAWING = /<(?:script|style|animate|set|a|image|foreignObject|!DOCTYPE)\b|\b(?:on[a-z]+|xlink:href|href)\s*=/iu
 /**
  * The Dessn MCP's own skills (skills/system, agents: [mcp]; 12-08, the guide's topics as skills), which the store copies hold back
  * while their listings (Claude's directory, OpenAI's) are in review: the store keeps the skill set it was listed with. To carry them
  * there too, empty this set and run `sh sync-repo.sh claude` (the directory doors take them with the next build).
+ * dessn-os-surfaces (a desktop app's tray, menu bar and notifications, 29 KiB) stays out of the directory's copy for its 500 KiB
+ * bound (DIRECTORY_TEXT_MAX): the MCP's own copy of it reaches directory users by use_dessn's skills.read.
  */
-const STORE_HELD = new Set(['dessn-agents', 'dessn-canvas', 'dessn-claude-design', 'dessn-comments', 'dessn-connect', 'dessn-errors', 'dessn-files', 'dessn-git-sync', 'dessn-implement-frame', 'dessn-legacy', 'dessn-links', 'dessn-mock-data', 'dessn-project-design-system', 'dessn-push', 'dessn-real-ui', 'dessn-setup', 'dessn-start', 'dessn-taste'])
+const STORE_HELD = new Set(['dessn-os-surfaces', 'dessn-agents', 'dessn-canvas', 'dessn-claude-design', 'dessn-comments', 'dessn-connect', 'dessn-errors', 'dessn-files', 'dessn-git-sync', 'dessn-implement-frame', 'dessn-legacy', 'dessn-links', 'dessn-mock-data', 'dessn-project-design-system', 'dessn-push', 'dessn-real-ui', 'dessn-setup', 'dessn-start', 'dessn-taste'])
 const heldSkill = (rel) => STORE_HELD.has(/^skills\/([^/]+)\//u.exec(rel)?.[1] ?? '')
 /** The entry skill's list of the other skills (build.mjs's skill-list block) without the held ones' lines. */
 const withoutHeldLines = (text) => text.replace(/^- \*\*([a-z0-9-]+)\*\*: .*\n/gmu, (line, name) => (STORE_HELD.has(name) ? '' : line))
@@ -100,30 +119,56 @@ export function claudeRepoFiles({ files, kit = path.join(here, 'claude'), via = 
   for (const rel of ['LICENSE', '.claude-plugin/marketplace.json']) out.set(rel, need(rel))
   for (const [rel, text] of full) {
     if (!rel.startsWith(PLUGIN) || !CARRIED.test(rel.slice(PLUGIN.length)) || heldSkill(rel.slice(PLUGIN.length))) continue
-    // Words, the everyday skills and the session note: their every address of the MCP is the store's. A logo as it is.
-    const words = rel === `${PLUGIN}skills/dessn/SKILL.md` ? withoutHeldLines(textOf(text)) : text
+    // Words and the everyday skills: their every address of the MCP is the store's. The entry skill opens with the session note.
+    const words = rel === `${PLUGIN}skills/dessn/SKILL.md` ? withSessionNote(withoutHeldLines(textOf(text)), textOf(need(`${PLUGIN}session-start.md`))) : text
     out.set(rel, /\.(?:md|txt)$/u.test(rel) ? withStoreAddress(textOf(words), mcpUrl, storeUrl) : words)
   }
   out.set(`${PLUGIN}.mcp.json`, jsonText({ mcpServers: { dessn: { type: 'http', url: storeUrl } } }))
   // The Claude Code manifest, with the one host it reaches declared (`claude plugin validate`: "Hosts not declared: list what
   // these parts reach under network.hosts"; the directory's policy review reads it) and the store listing's links.
-  const manifest = JSON.parse(textOf(need(`${PLUGIN}.claude-plugin/plugin.json`)))
-  out.set(`${PLUGIN}.claude-plugin/plugin.json`, jsonText({
-    ...manifest,
-    repository: CLAUDE_REPOSITORY,
-    icon: './assets/logo-square.svg',
-    documentationUrl: 'https://www.dessn.com/docs/mcp',
-    supportUrl: 'https://www.dessn.com/support',
-    termsOfServiceUrl: 'https://www.dessn.com/terms',
-    network: { hosts: [store.host] },
-  }))
+  const manifest = { ...JSON.parse(textOf(need(`${PLUGIN}.claude-plugin/plugin.json`))), repository: CLAUDE_REPOSITORY, icon: './assets/logo-square.svg' }
+  out.set(`${PLUGIN}.claude-plugin/plugin.json`, jsonText(Object.fromEntries(MANIFEST_FIELDS.filter((key) => manifest[key] !== undefined).map((key) => [key, manifest[key]]))))
   out.set('README.md', withStoreAddress(withCopy(kitText('README.md'), textOf(need('README.md')), 'README.md'), mcpUrl, storeUrl))
   out.set(`${PLUGIN}README.md`, withStoreAddress(withCopy(kitText('plugin-README.md'), textOf(need(`${PLUGIN}README.md`)), `${PLUGIN}README.md`), mcpUrl, storeUrl))
   // What the repository's workflow runs to rebuild itself from the served plugin.
   out.set('.github/workflows/sync.yml', kitText('sync.yml'))
   for (const name of ['sync.yml', 'README.md', 'plugin-README.md']) out.set(`.github/sync/${name}`, kitText(name))
   out.set('.github/sync/claude-repo.mjs', fs.readFileSync(SELF, 'utf8'))
+  directoryCheck([...out].filter(([rel]) => rel.startsWith(PLUGIN)).map(([rel, text]) => ({ path: rel, text })))
   return [...out].map(([rel, text]) => ({ path: rel, text })).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+}
+
+/** The entry skill with the session note (session-start.md, the everyday plugin's SessionStart words) as its first paragraph. */
+function withSessionNote(skill, note) {
+  const end = skill.startsWith('---\n') ? skill.indexOf('\n---\n', 4) : -1
+  if (end < 0) throw new Error('skills/dessn/SKILL.md has no front matter to put the session note after')
+  const head = skill.slice(0, end + 5)
+  return `${head}\n${note.trim()}\n${skill.slice(end + 5)}`
+}
+
+/**
+ * Refuses a store plugin Claude's directory would refuse (DIRECTORY_TEXT_MAX's comment): a file that isn't Markdown, text, JSON,
+ * YAML or an allowed image, a script, a NUL byte, a hook in the manifest, more than DIRECTORY_TEXT_MAX of files other than images.
+ * Thrown, so the repository's hourly sync fails and keeps the copy it has rather than pushing one the directory refuses.
+ */
+export function directoryCheck(files) {
+  const problems = []
+  let text = 0
+  for (const { path: rel, text: body } of files) {
+    const name = rel.slice(PLUGIN.length)
+    const bytes = Buffer.from(body)
+    if (/\.svg$/iu.test(name) && (SVG_NOT_DRAWING.test(bytes.toString('utf8')) || bytes.length > 256 * 1024)) problems.push(`${name}: an SVG that is more than a drawing, or over 256 KiB`)
+    if (IMAGE.test(name)) continue
+    text += bytes.length
+    if (!/(?:^|\/)(?:LICENSE|[^/]+\.(?:md|txt|json|ya?ml))$/u.test(name)) problems.push(`${name}: not Markdown, text, JSON, YAML or an allowed image`)
+    if (bytes.includes(0)) problems.push(`${name}: a NUL byte`)
+    if (bytes.subarray(0, 2).toString() === '#!') problems.push(`${name}: starts with #!`)
+  }
+  const manifest = files.find((file) => file.path === `${PLUGIN}.claude-plugin/plugin.json`)
+  if (manifest && 'hooks' in JSON.parse(textOf(manifest.text))) problems.push('.claude-plugin/plugin.json: hooks')
+  if (text > DIRECTORY_TEXT_MAX) problems.push(`files other than images: ${(text / 1024).toFixed(1)} KiB, over the directory's ${DIRECTORY_TEXT_MAX / 1024} KiB (hold a skill back in STORE_HELD)`)
+  if (problems.length) throw new Error(`the store plugin breaks Claude's directory rules:\n- ${problems.join('\n- ')}`)
+  return { textBytes: text }
 }
 
 /** Every file under `dir` as { path, text: bytes }, paths relative to it with `/`; .git and .DS_Store left out. */

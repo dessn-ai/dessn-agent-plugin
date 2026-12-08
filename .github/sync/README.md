@@ -37,13 +37,13 @@ Each skill names the `dessn_guide` topic that has the whole method; the Dessn MC
 
 ## Layout
 
-- `plugins/dessn/`: the plugin (`.claude-plugin/plugin.json`, `.mcp.json`, `skills/`, the session note).
+- `plugins/dessn/`: the plugin (`.claude-plugin/plugin.json`, `.mcp.json`, `skills/`).
 - `.claude-plugin/marketplace.json`: this repository as a Claude Code marketplace.
 
 ## Network
 
-The plugin talks to one endpoint, `https://mcp.dessn.ai/mcp?via=claude-dir` (OAuth with PKCE in your browser). Claude Code
-also runs a session hook that prints `plugins/dessn/session-start.md` once per session, with no network call.
+The plugin talks to one endpoint, `https://mcp.dessn.ai/mcp?via=claude-dir` (OAuth with PKCE in your browser). It runs
+nothing on your computer: no hooks, scripts or local servers.
 
 <!-- copy:quotes -->
 ## What teams say

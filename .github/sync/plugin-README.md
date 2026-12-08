@@ -40,9 +40,7 @@ You need a Dessn account: https://create.dessn.ai (the sign-in your agent opens 
 
 - **Network:** one endpoint, the Dessn MCP at `https://mcp.dessn.ai/mcp?via=claude-dir`, signed in with OAuth in your browser (PKCE; no password or key is stored by
   the plugin). Nothing else is downloaded or called.
-- **Claude Code session note:** `session-fact.sh` prints `session-start.md` (a short description of what Dessn does) once per session,
-  at its start or at your first message when Dessn was installed mid-session. It makes no network call and writes only an
-  empty marker file per session in the plugin's data folder (removed after 7 days).
+- **Nothing runs on your computer:** no hooks, scripts or local servers; the plugin is the MCP's address and Markdown skills.
 
 <!-- copy:quotes -->
 ## What teams say
