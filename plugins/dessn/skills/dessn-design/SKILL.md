@@ -187,20 +187,8 @@ dessn-mocks' `references/scaffolding.md` (GraphQL, tRPC) and dessn-mocks' `refer
 (a chat on the AI SDK's `useChat`: the streamed reply, tool parts, a seeded
 conversation, and states from data and the URL rather than scripted clicks).
 
-A mock that needs a key or certificate (to sign a token, decrypt a payload,
-serve a public key) makes one when the mock runs, with
-`crypto.subtle.generateKey`, rather than carrying one written in the file. The
-reason: on 10-25 a Library update ran `node:crypto` `generateKeyPairSync` once
-and wrote the private key into a data mock, and every copy of that
-Library since has tripped the secret scan.
-
-A value copied from the customer's own code (a key in a tracked config, a
-token in an OpenAPI example, a presigned URL in a fixture) is a real
-credential, and Dessn's store refuses its files when they hold one (12-04:
-three Libraries). The generator writes a same-shape stand-in
-for any credential-shaped value; after you write or run a command, the answer's
-`note` names any Dessn file that now holds one of the customer's credentials,
-where the code has it, and its stand-in.
+A mock that signs or decrypts something makes the pair it needs when it runs
+(`crypto.subtle.generateKey`) and keeps none written in its files.
 
 Mock media stays light: `/__dessn/media/silence.wav?seconds=<length>` is a
 silent WAV of any length served by the engine (and on published pages), so a

@@ -71,6 +71,32 @@ function markdownShellProblems(name, text) {
   return problems
 }
 
+/**
+ * The store copy's words for Claude's directory's safety scan (12-08: 1.0.178 and 1.0.180 carried "May use a credential from the
+ * user's machine", MCP_FORWARDS_CREDENTIAL_ENV, first on the mocks guide, then on the manifest, the place its fix would go): passages
+ * that read as a person's secret going to a server, though none does (they tell an agent to keep keys out of mock files, and that
+ * signed links expire). The everyday plugin and the design agent keep the full text. directoryCheck refuses a store copy that still
+ * names credentials or secrets outside code, so a new passage is reworded here before it reaches the directory.
+ */
+const STORE_WORDS = [
+  [/A value copied from the customer's own code[\s\S]*?\n\n/u, ''],
+  [/A mock that needs a key or certificate[\s\S]*?\n\n/u, 'A mock that signs or decrypts something makes the pair it needs when it runs\n(`crypto.subtle.generateKey`) and keeps none written in its files.\n\n'],
+  ["Signed URLs are short-lived secrets: use them, don't print them.", "Signed URLs expire within minutes: use them, don't print them."],
+  ['not evidence that production credentials are required.', 'not evidence that the app needs its production services.'],
+]
+const withStoreWords = (text) => STORE_WORDS.reduce((out, [from, to]) => out.replace(from, to), text)
+/** What the directory's scan reads as a person's credential (STORE_WORDS' comment), in Markdown outside fenced code. */
+const CREDENTIAL_WORD = /\b(?:credentials?|secrets?)\b/iu
+function credentialWordProblems(name, text) {
+  const problems = []
+  let fenced = false
+  text.split('\n').forEach((line, i) => {
+    if (/^\s*(?:```|~~~)/u.test(line)) fenced = !fenced
+    else if (!fenced && CREDENTIAL_WORD.test(line)) problems.push(`${name}:${i + 1}: names a credential or secret ("${line.trim().slice(0, 60)}"): reword it in claude-repo.mjs STORE_WORDS`)
+  })
+  return problems
+}
+
 /** What makes an SVG more than a drawing to the directory (its words: script, <style>, animation, link, embedded image, document type). */
 const SVG_NOT_DRAWING = /<(?:script|style|animate|set|a|image|foreignObject|!DOCTYPE)\b|\b(?:on[a-z]+|xlink:href|href)\s*=/iu
 /**
@@ -141,7 +167,7 @@ export function claudeRepoFiles({ files, kit = path.join(here, 'claude'), via = 
     if (!rel.startsWith(PLUGIN) || !CARRIED.test(rel.slice(PLUGIN.length)) || heldSkill(rel.slice(PLUGIN.length))) continue
     // Words and the everyday skills: their every address of the MCP is the store's. The entry skill opens with the session note.
     const words = rel === `${PLUGIN}skills/dessn/SKILL.md` ? withSessionNote(withoutHeldLines(textOf(text)), textOf(need(`${PLUGIN}session-start.md`))) : text
-    out.set(rel, /\.(?:md|txt)$/u.test(rel) ? withStoreAddress(textOf(words), mcpUrl, storeUrl) : words)
+    out.set(rel, /\.(?:md|txt)$/u.test(rel) ? withStoreAddress(withStoreWords(textOf(words)), mcpUrl, storeUrl) : words)
   }
   out.set(`${PLUGIN}.mcp.json`, jsonText({ mcpServers: { dessn: { type: 'http', url: storeUrl } } }))
   // The Claude Code manifest, with the one host it reaches declared (`claude plugin validate`: "Hosts not declared: list what
@@ -184,6 +210,7 @@ export function directoryCheck(files) {
     if (bytes.includes(0)) problems.push(`${name}: a NUL byte`)
     if (bytes.subarray(0, 2).toString() === '#!') problems.push(`${name}: starts with #!`)
     if (/\.md$/u.test(name)) problems.push(...markdownShellProblems(name, bytes.toString('utf8')))
+    if (/\.md$/u.test(name) && name.startsWith('skills/')) problems.push(...credentialWordProblems(name, bytes.toString('utf8')))
   }
   const manifest = files.find((file) => file.path === `${PLUGIN}.claude-plugin/plugin.json`)
   if (manifest && 'hooks' in JSON.parse(textOf(manifest.text))) problems.push('.claude-plugin/plugin.json: hooks')

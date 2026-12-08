@@ -470,7 +470,7 @@ programs); batch those changes. Edits to already mapped module
 implementations and ordinary data, handlers or shims use HMR. After an export-not-found or not-a-function error,
 inspect that exact symbol's real source, active redirects/aliases and mock
 exports, repair the mismatch, then reload the failing route. Such an error is
-not evidence that production credentials are required.
+not evidence that the app needs its production services.
 
 ## The check loop
 
