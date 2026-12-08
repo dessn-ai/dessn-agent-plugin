@@ -149,11 +149,11 @@ inside Convex, GraphQL and tRPC handlers) has `all()`, `get(id)`,
 `where(fields)`, `insert(row)`, `update(id, patch)`,
 `upsert(id, create, patch?)` and `remove(id)`. `insert` assigns no id, so
 set one; ids compare with `===`, and route params are strings. Each call's
-arguments, answer and what it re-renders: `references/mock-api.md`,
+arguments, answer and what it re-renders: dessn-mocks' `references/mock-api.md`,
 "Collections". An HTTP handler receives `{ url, params, options }` and has
 nothing else to read (no `body` or `request`): the request body is `options.body` (a string for
 JSON), the headers `new Headers(options?.headers)`, the query `new URL(url,
-location.origin)`; a handler with a status, and a GraphQL operation's handler (variables in, the operation's `data` out, wrapped by the engine), are in `references/authoring-contract.md`.
+location.origin)`; a handler with a status, and a GraphQL operation's handler (variables in, the operation's `data` out, wrapped by the engine), are in dessn-mocks' `references/authoring-contract.md`.
 Return what the caller reads (read its code).
 
 ```ts
@@ -183,8 +183,8 @@ parser reads, and inserts the finished reply into the collection so the
 reopened thread shows it. Avoid static fixtures that ignore writes (a
 `{ ok: true }` that leaves the rows unchanged) and hand-edited UI state (a
 patched component, a hard-coded extra message). Full shapes:
-`references/authoring-contract.md` (HTTP, Convex, WebSocket),
-`references/scaffolding.md` (GraphQL, tRPC) and `references/chat-replies.md`
+dessn-mocks' `references/authoring-contract.md` (HTTP, Convex, WebSocket),
+dessn-mocks' `references/scaffolding.md` (GraphQL, tRPC) and dessn-mocks' `references/chat-replies.md`
 (a chat on the AI SDK's `useChat`: the streamed reply, tool parts, a seeded
 conversation, and states from data and the URL rather than scripted clicks).
 

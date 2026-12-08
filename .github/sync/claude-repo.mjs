@@ -36,6 +36,15 @@ export const CLAUDE_STORE_VIA = 'claude-dir'
 const PLUGIN = 'plugins/dessn/'
 /** The full plugin's files the store plugin carries (paths in plugins/dessn/): the rest is written below. */
 const CARRIED = /^(?:LICENSE|assets\/[^/]+|session-fact\.sh|session-start\.md|skills\/.+)$/u
+/**
+ * The Dessn MCP's own skills (skills/system, agents: [mcp]; 12-08, the guide's topics as skills), which the store copies hold back
+ * while their listings (Claude's directory, OpenAI's) are in review: the store keeps the skill set it was listed with. To carry them
+ * there too, empty this set and run `sh sync-repo.sh claude` (the directory doors take them with the next build).
+ */
+const STORE_HELD = new Set(['dessn-agents', 'dessn-canvas', 'dessn-claude-design', 'dessn-comments', 'dessn-connect', 'dessn-errors', 'dessn-files', 'dessn-git-sync', 'dessn-implement-frame', 'dessn-legacy', 'dessn-links', 'dessn-mock-data', 'dessn-project-design-system', 'dessn-push', 'dessn-real-ui', 'dessn-setup', 'dessn-start', 'dessn-taste'])
+const heldSkill = (rel) => STORE_HELD.has(/^skills\/([^/]+)\//u.exec(rel)?.[1] ?? '')
+/** The entry skill's list of the other skills (build.mjs's skill-list block) without the held ones' lines. */
+const withoutHeldLines = (text) => text.replace(/^- \*\*([a-z0-9-]+)\*\*: .*\n/gmu, (line, name) => (STORE_HELD.has(name) ? '' : line))
 
 const jsonText = (value) => `${JSON.stringify(value, null, 2)}\n`
 const textOf = (value) => (typeof value === 'string' ? value : Buffer.from(value).toString('utf8'))
@@ -90,9 +99,10 @@ export function claudeRepoFiles({ files, kit = path.join(here, 'claude'), via = 
   const out = new Map()
   for (const rel of ['LICENSE', '.claude-plugin/marketplace.json']) out.set(rel, need(rel))
   for (const [rel, text] of full) {
-    if (!rel.startsWith(PLUGIN) || !CARRIED.test(rel.slice(PLUGIN.length))) continue
+    if (!rel.startsWith(PLUGIN) || !CARRIED.test(rel.slice(PLUGIN.length)) || heldSkill(rel.slice(PLUGIN.length))) continue
     // Words, the everyday skills and the session note: their every address of the MCP is the store's. A logo as it is.
-    out.set(rel, /\.(?:md|txt)$/u.test(rel) ? withStoreAddress(textOf(text), mcpUrl, storeUrl) : text)
+    const words = rel === `${PLUGIN}skills/dessn/SKILL.md` ? withoutHeldLines(textOf(text)) : text
+    out.set(rel, /\.(?:md|txt)$/u.test(rel) ? withStoreAddress(textOf(words), mcpUrl, storeUrl) : words)
   }
   out.set(`${PLUGIN}.mcp.json`, jsonText({ mcpServers: { dessn: { type: 'http', url: storeUrl } } }))
   // The Claude Code manifest, with the one host it reaches declared (`claude plugin validate`: "Hosts not declared: list what
