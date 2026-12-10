@@ -1,6 +1,6 @@
 ---
 name: dessn-cloud-code
-description: Work with the app's code in Dessn's cloud when there is no local checkout. Find a surface from the person's words, find the code behind it, explain how it's built, change it on a copy, look at the result, put it on a board beside the original, and undo, all through the Dessn MCP. Use when the user has no code locally (Claude Desktop, claude.ai or Claude Code in an empty folder) and wants to understand, change or explore a surface of their Dessn project, such as "where does this text come from", "change the copy on the pricing page", "how is the empty state built", "make this friendlier and show me".
+description: Work with the app's code in Dessn's cloud when there is no local checkout. Find a surface from the person's words, find the code behind it, explain how it's built, change it on a copy, look at the result, put it on a board beside the original, and undo, all through the Dessn MCP. In Dessn, use when the user has no code locally (Claude Desktop, claude.ai or Claude Code in an empty folder) and wants to understand, change or explore a surface of their Dessn project, such as "where does this text come from", "change the copy on the pricing page", "how is the empty state built", "make this friendlier and show me".
 ---
 
 # The app's code in Dessn's cloud
@@ -38,15 +38,15 @@ Then give the person the page link and say what you found in their terms: which 
 - **Copy, always.** Writing a frame changes it for everyone who sees the page, so change a copy (`createFrame({ frame, copy: true })`, its own sandbox). A change that shows only in a state (an empty list, a search with no results, another tab): give the original that state's route (`route: '/?view=completed&search=zzz'`), and the copy keeps it. If no route reaches the state, say so; change the app's sample data only when the person asks.
 - **Edit.** `f.files.edit(path, { oldString, newString })`, `oldString` copied from what you read: all or nothing, and a miss answers the file's nearest lines (`near`).
 - **Check and look.** `f.nue.errors()` and `f.nue.typeDiagnostics(files)` open where the frame's VM runs the project's code as the non-root `app` user (projects reach it in waves; elsewhere they refuse, saying when, so catch it as above). The picture is the check everywhere: a program that wrote a frame answers with its build and picture by itself (one still being taken comes on the next answer); `canvas.screenshot({ frameId })` takes one in the program.
-- **A program past ~40 s** answers `status: 'working'`: call `use_dessn` again with the same `page` and `key` and no `code`. `codemode.describe()` lists every method.
+- **A program past ~40 s** answers `status: 'working'`: call `use_dessn` again with the same `page` and `key` and no `code`. `codemode.describe()` lists every method; skill **dessn-files** has the rest.
 
 ## Undo
 
-Edit it back in another program, or put back an earlier version: `dessn_files_write({ at: <the copy's link>, key, restore: <seq> | 'undo' })` (a tool of its own: history restores are not in programs).
+Edit it back in another program, or put back an earlier version: `dessn_files_write({ at: <the copy's link>, key, restore: <seq> | 'undo' })` (a tool of its own: history restores are not in programs; skill **dessn-files** says where each `seq` is listed).
 
 ## When the sign-in can't write a frame's code
 
-If a program's `f.files` works, this section isn't yours: write the copy's code yourself, as above. A session whose connection can't write a frame's code still runs programs on the board (screens, copies, captions, `canvas.frameCode` for what a frame changed) but has no `f.files`. For it, reading code is `dessn_files_read({ at, path })`, a tool of its own, and the change itself is one of:
+If a program's `f.files` works, this section isn't yours: write the copy's code yourself, as above. A session whose connection can't write a frame's code still runs programs on the board (screens, copies, captions, `canvas.frameCode` for what a frame changed) but has no `f.files`. For it, reading code is `dessn_files_read({ at, path })`, a tool of its own (skill **dessn-files** has search too), and the change itself is one of:
 
 - Dessn's design agent makes it, when the person wants that agent: `dessn_design_send` with the copy's page, the file and line you found, and the exact change (3 to 10 minutes), followed by `canvas.designStatus` in a program; or
 - the person signs in from a client whose connection can (https://mcp.dessn.ai/install has each one's line).

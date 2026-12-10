@@ -34,8 +34,8 @@ A page or frame link they pasted is `use_dessn`'s `page`: run your first program
 
 No projects yet? What is in the folder you are in decides:
 
-- **Their own app** (you are in its code, on their computer): send the person to https://create.dessn.ai to set it up: "Upload a folder" there, or their GitHub repository. Setup builds their app (most in 5 to 15 minutes; their onboarding page says how long for theirs). Their design then goes on frames of their own app, its own components and data.
-- **No app** (an empty folder, a new idea): `dessn_pages_create({ newProject: '<a name>', title, key })` makes a project with that page and Dessn's starter app as its Library (`newProject.starter`: a small React app, ready in about 40 s); the same name again answers the same project. Something people click and play (a page, a flow) is a frame of the starter at a new route whose page you write in its code; a visual (an OG image, a deck, a moodboard) is an HTML frame (`from: { html }`), drawn. Connecting their own code later (`newProject.connectCode`) replaces this starter in the same project; their pages stay (a starter still being made isn't ready to replace yet).
+- **Their own app** (you are in its code, on their computer): send the person to https://create.dessn.ai to set it up: "Upload a folder" there, or their GitHub repository (skill **dessn-setup** follows their page with them). Setup builds their app (most in 5 to 15 minutes; their onboarding page says how long for theirs). Their design then goes on frames of their own app, its own components and data.
+- **No app** (an empty folder, a new idea): `dessn_pages_create({ newProject: '<a name>', title, key })` makes a project with that page and Dessn's starter app as its Library (`newProject.starter`: a small React app, ready in about 40 s); the same name again answers the same project. Something people click and play (a page, a flow) is a frame of the starter at a new route whose page you write in its code (skills **dessn-board** and **dessn-files**); a visual (an OG image, a deck, a moodboard) is an HTML frame (`from: { html }`), drawn. Connecting their own code later (`newProject.connectCode`) replaces this starter in the same project; their pages stay (a starter still being made isn't ready to replace yet).
 
 No Dessn tools at all? The MCP isn't connected. The server is `https://mcp.dessn.ai/mcp?via=claude-dir` (Streamable HTTP, OAuth: the person presses Allow in their browser once):
 
@@ -50,7 +50,7 @@ Signing in is one click on Allow, and the connection can do anything the person 
 
 ## use_dessn: the job in one program
 
-`use_dessn` is Dessn's main tool: one JavaScript program (`async () => { …; return value }`) runs on a page and reads and changes everything there in one call: `canvas.*` (the board: frames, notes, captions, arrows, comments, pictures), `project.*` (the app's screens, routes, design system) and a frame's code (`const f = await canvas.frame(id)`, then `f.files.grep`, `read`, `edit`, `write`, `diff`; `f.nue` and `f.bash` where its VM runs as `app`). `codemode.describe()` inside a program lists every method with what it takes and answers.
+`use_dessn` is Dessn's main tool: one JavaScript program (`async () => { …; return value }`) runs on a page and reads and changes everything there in one call: `canvas.*` (the board: frames, notes, captions, arrows, comments, pictures), `project.*` (the app's screens, routes, design system) and a frame's code (`const f = await canvas.frame(id)`, then `f.files.grep`, `read`, `edit`, `write`, `diff`; `f.nue` and `f.bash` where its VM runs as `app`). `codemode.describe()` inside a program lists every method with what it takes and answers; `codemode.describe()` in a program has the API.
 
 "Make the new-project dialog friendlier and show me" is one program: find the screen, put it and a copy on the page, find its words in the code, edit the copy, check the build, look, and caption the change.
 
@@ -78,7 +78,7 @@ Tools of their own, outside programs, each for a reason:
 - `dessn_design_send`: hands the ask to Dessn's design agent, for when the person asks for that agent (3 to 10 minutes a run); `canvas.designStatus` in a program follows it. An ask that doesn't name it is yours to do in programs.
 - `dessn_files_write` with `patch`: a local checkout pushed onto a frame (skill **dessn-sync**); and with `at: { site, page }`, a live site as a frame.
 - Sharing, who sees a page or a frame's link: dessn_share, a tool of its own where the connection lists one.
-- A session whose program has no `f.files` (its connection can't write a frame's code) still runs programs on the board: it reads code with `dessn_files_read`, and asks the design agent for the change.
+- A session whose program has no `f.files` (its connection can't write a frame's code) still runs programs on the board: it reads code with `dessn_files_read` (skill **dessn-files** has search too), and asks the design agent for the change.
 
 What you put on the board, and what plays:
 
@@ -88,20 +88,38 @@ Whether you write a frame's code is what your connection can do, not which clien
 - **An HTML frame** (`from: { html }`) is drawn, sharp and editable, with no Play and no JavaScript (nothing in it runs; its links open): for notes, annotations and visuals, such as an OG image, slides or a moodboard. A mock of a UI change, or something people can click and play (a page, a flow, a form, a component gallery), is a frame of the app: on a project with its code, a copy of the frame of the screen it changes, with the change written in its code. An HTML frame that looks like app UI is made and answered with `instead`: the surface to copy, and the call.
 - **An image** is a picture: a photo, a logo, a screenshot kept as a reference. The app's own UI rendered on your computer and uploaded plays nothing and goes stale.
 
-You do the design work yourself: a program edits a copy in seconds and you see each result at once. Dessn's design agent is there for when the person asks for it: given their ask, it works on its own for 3 to 10 minutes while you follow it.
+You do the design work yourself: a program edits a copy in seconds and you see each result at once. Dessn's design agent is there for when the person asks for it: given their ask, it works on its own for 3 to 10 minutes while you follow it (skill **dessn-push**).
 
 ## Which skill next
 
 <!-- dessn:skill-list -->
+- **dessn-agents**: What Dessn's agents did on a frame or a page - the runs, who asked, what each changed, and their messages, read in one program.
 - **dessn-audit**: Design audits and proposed design-system changes on the canvas, with the product's real pages as evidence - a new colour, grey or colour token across pages, dark mode or theming, type scale, spacing and layout rhythm, component consistency (buttons, inputs, cards), contrast and accessibility, or a general review of polish across pages and window sizes.
 - **dessn-board**: Lay out Dessn canvas pages a person can read without the chat, by the board and state rules Dessn's own design agent works by - what goes on a page and where, a page's states and variants side by side, titles, section heads, captions and notes, frames fitted to their content, and a look at the whole page before it is done.
+- **dessn-canvas**: Read and picture a Dessn canvas - a page's frames, notes, arrows and comments read in one use_dessn program, a frame's or the whole board's picture, a frame's states and steps, and screen recordings of a frame.
+- **dessn-claude-design**: Bring a Claude Design export into Dessn - its files onto a page as frames people open, beside the app's real screens.
 - **dessn-cloud-code**: Work with the app's code in Dessn's cloud when there is no local checkout.
+- **dessn-comments**: Design comments on a Dessn page - read the open threads, make each change, look, reply as the person's agent and resolve only what is verified, in one program.
 - **dessn-design**: Design on the person's Dessn canvas, the way Dessn's own design agent does.
 - **dessn-design-system**: The product's own design system as a reference page - colours as the theme groups them, type, spacing and radius, key components, icons, with real values.
+- **dessn-errors**: When a Dessn call fails - each error code with what it means and what lifts it, refusals, limits, retries and keys, and what to tell the person.
+- **dessn-files**: A Dessn frame's code - read, search and edit it in a use_dessn program (f.files, f.bash, f.git, f.nue), its changes against the repository as git status, a patch, commits or a bundle, a local patch pushed into a frame, routes as frames, config and keys, and a live site's URL as a frame.
 - **dessn-flows-plan**: Mapping a user flow or journey on the canvas as a flow board, laid out by the library's buildFlow in one call from a plan you write as data (the steps by lane, how each is reached, the arrows) - the steps in order under the page's heading, numbered and captioned, with arrows, notes and where people may get stuck.
+- **dessn-git-sync**: Sync a local clone of the app with Dessn both ways, step by step - push the working tree to a copy of a frame as one patch against the shared commit, put its routes on a board, and bring a frame's change home as a git patch, commits or a bundle.
 - **dessn-history**: A frame's version history - what each past agent turn asked for and changed, comparing the frame with an earlier version, restoring an earlier version, and undoing a restore.
+- **dessn-implement-frame**: Bring a Dessn frame into this repository - read the frame and its comments, take its change as a git patch, commits or a bundle against the commit it came from, apply it on a branch, make it right for the codebase, and compare with the frame's picture.
+- **dessn-legacy**: Legacy Dessn prototype links (/share/ and /chat/) - what they hold, how to read their code and pictures, and how to bring them forward onto a canvas page.
+- **dessn-links**: Dessn links - what each create.dessn.ai address names (a project, a page, a frame, a shared or published frame, a legacy prototype), which call takes it, and the links to give the person back.
+- **dessn-mock-data**: A Dessn frame's sample data - where it lives (dessn.mocks/ in the frame's code), how a frame reads it, how to change it for one frame or the whole project, and what each change reaches and for whom.
 - **dessn-mocks**: Render and exercise the application's real routes and components with Dessn's mocking layer, and supply the data, auth, network, feature flags, consent and stored state they need through dessn.mocks.
+- **dessn-os-surfaces**: macOS surfaces of an Electron app, drawn from its real main-process code - menu bar, tray menu or custom tray panel, notifications, dialogs, dock and window chrome - in named app states (scenarios).
+- **dessn-project-design-system**: A Dessn project's design system read for a job - the app's own components for a piece of UI with file, line, props and where each is used, its tokens by role, and its patterns, so a change reuses what the app has.
+- **dessn-push**: Hand an ask to Dessn's own design agent when the person asks for that agent - what to send it (the ask, references, files), how a run goes for minutes on the person's page, following its status and replies.
+- **dessn-real-ui**: Change an existing app's real UI in a Dessn frame - find the screen and the code behind it, write the change in a copy of its frame, check its build and picture, and put it beside the original.
+- **dessn-setup**: Set Dessn up with the person - connect their GitHub repository or upload their app's folder, follow the setup until their Library is ready, and put the first frames of their app on a page.
+- **dessn-start**: Start here on the Dessn MCP (create.dessn.ai), a design canvas where every frame is the person's real app running live from their own code.
 - **dessn-sync**: Move code between the person's local clone of their app and Dessn with git, both ways, through the Dessn MCP.
+- **dessn-taste**: Taste for a new design or a bold change on Dessn, where the app's design system decides little - a brief, directions side by side, a visual group at a time, and a look at each picture.
 <!-- /dessn:skill-list -->
 
 ## Habits that help

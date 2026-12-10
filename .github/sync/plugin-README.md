@@ -24,7 +24,10 @@ Dessn is the visual layer for designing and building with your agent. It renders
 - Move code between your local checkout and a frame with git, both ways.
 - Or ask Dessn's own design agent to make a change for you, and follow its progress.
 
-The skills: `dessn` (start here), `dessn-design`, `dessn-board`, `dessn-audit`, `dessn-design-system`, `dessn-sync` and `dessn-cloud-code`.
+The skills, each holding its whole method (a skill's references are files in its folder):
+
+<!-- skills -->
+<!-- /skills -->
 
 ## Install
 
@@ -41,8 +44,8 @@ You need a Dessn account: https://create.dessn.ai (the sign-in your agent opens 
 - **Sign-in:** your Dessn account, with OAuth in your browser (PKCE). You press Allow once; the plugin stores no password or key.
 - **Network:** the plugin reaches one endpoint, the Dessn MCP at `https://mcp.dessn.ai/mcp?via=claude-dir`.
 - **What it sends to Dessn:** what you ask your agent to do in Dessn, and your app's code when you ask to put it on Dessn or push a local change. It goes to your Dessn team's workspace, handled as the privacy policy below says.
-- **Commands Dessn may answer:** when you ask to set your app up from its folder or to move a large change, a Dessn tool can answer a command for your agent to run: Dessn's own script that packs the folder (you can read it first), or an upload with `curl` to a link made for your account. Nothing else is downloaded.
-- **Nothing ships to run on your computer:** no hooks, scripts, packages or local servers. The plugin is the MCP's address and Markdown skills, and the skills hold their own steps: they don't fetch instructions from a server.
+- **Commands Dessn may answer:** when you ask to set your app up from its folder or to move a large change, a Dessn tool can answer a command for your agent to run: Dessn's own script that packs the folder (you can read it first), or an upload with `curl` to a link made for your account. The skills may fetch what you ask for from Dessn to a file (a frame's picture, a frame's change as a git patch to apply to your code). Nothing is downloaded to run.
+- **Nothing ships to run on your computer:** no hooks, scripts, packages or local servers. The plugin is the MCP's address and Markdown skills, and the skills hold every step themselves: nothing they follow comes from a server.
 
 <!-- copy:quotes -->
 ## What teams say

@@ -1,6 +1,6 @@
 ---
 name: dessn-history
-description: A frame's version history - what each past agent turn asked for and changed, comparing the frame with an earlier version, restoring an earlier version, and undoing a restore. Use when the person wants to go back, undo a turn, see what changed when, or bring back how a frame looked before.
+description: A frame's version history - what each past agent turn asked for and changed, comparing the frame with an earlier version, restoring an earlier version, and undoing a restore. In Dessn, use when the person wants to go back, undo a turn, see what changed when, or bring back how a frame looked before.
 ---
 
 # A frame's version history

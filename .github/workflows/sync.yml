@@ -1,7 +1,16 @@
 # Keeps this repository in step with the Dessn plugin that Dessn's MCP serves (https://mcp.dessn.ai/plugins.git, the
 # release production runs): every hour, and on demand from the Actions tab, it rebuilds the plugin Claude's plugin directory
-# lists from it with .github/sync/claude-repo.mjs (the everyday skills, the MCP at the store's address) and commits when
-# anything changed. Written by dessn's packages/dessn-agent-plugin/claude-repo.mjs: edit it there, not here.
+# lists from it with claude-repo.mjs (the everyday skills, the MCP at the store's address) and commits when anything changed.
+# The script, this workflow and the READMEs come from the served repository's .github/store-sync (this repository's .github/sync
+# copy only when it has none), so a change to them in dessn reaches here by itself. Written by dessn's
+# packages/dessn-agent-plugin/claude-repo.mjs: edit it there, not here. GitHub's token can't change a workflow file: a new
+# .github/workflows/sync.yml waits here for `sh packages/dessn-agent-plugin/sync-repo.sh claude` (a notice says so).
+#
+# Claude's directory follows this repository's main: each new commit there is a new version it scans, and one pushed while a
+# version is in review or under appeal replaces it. So while the repository variable DIRECTORY_HOLD is set (Settings › Secrets
+# and variables › Actions › Variables, or `gh variable set DIRECTORY_HOLD -R dessn-ai/dessn-agent-plugin --body "<why, since
+# when>"`), the sync still rebuilds and checks the plugin but pushes nothing. Delete the variable once the directory has
+# published or refused the version (`gh variable delete DIRECTORY_HOLD -R dessn-ai/dessn-agent-plugin`): the next hour pushes.
 name: Sync from Dessn
 on:
   schedule:
@@ -27,14 +36,27 @@ jobs:
           # A static (dumb http) repository: no shallow clone; it holds one commit.
           git clone --quiet https://mcp.dessn.ai/plugins.git "$RUNNER_TEMP/served"
           rm -rf "$RUNNER_TEMP/served/.git"
-          node .github/sync/claude-repo.mjs "$RUNNER_TEMP/out" --from "$RUNNER_TEMP/served" --kit .github/sync
+          kit=.github/sync
+          if [ -f "$RUNNER_TEMP/served/.github/store-sync/claude-repo.mjs" ]; then kit="$RUNNER_TEMP/served/.github/store-sync"; fi
+          node "$kit/claude-repo.mjs" "$RUNNER_TEMP/out" --from "$RUNNER_TEMP/served" --kit "$kit"
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           cp -R "$RUNNER_TEMP/out/." .
+          if ! git diff --quiet HEAD -- .github/workflows; then
+            echo "::notice::A new .github/workflows/sync.yml waits for sync-repo.sh claude (GitHub's token can't push a workflow); the rest goes now."
+            git checkout HEAD -- .github/workflows
+          fi
       - name: Commit when it changed
+        env:
+          DIRECTORY_HOLD: ${{ vars.DIRECTORY_HOLD }}
         run: |
           set -eu
           git add -A
           if git diff --cached --quiet; then echo "Already in step"; exit 0; fi
+          if [ -n "${DIRECTORY_HOLD:-}" ]; then
+            echo "::notice::Not pushed: DIRECTORY_HOLD is set ($DIRECTORY_HOLD). Claude's directory has a version in review; delete the variable once it is decided."
+            git diff --cached --stat | tail -1
+            exit 0
+          fi
           version=$(node -p 'require("./plugins/dessn/.claude-plugin/plugin.json").version')
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit --quiet -m "Dessn plugin $version (from mcp.dessn.ai)"
