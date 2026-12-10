@@ -29,15 +29,10 @@ How to read the table:
 
 ## 2. Read in steps
 
-A program's answer holds about 40,000 characters. Read in steps, each in one program that returns the joined text itself:
-1. **The kind file with `references/measuring.md`,** in the same program that puts the question up as the board's title. The title needs only the kit's `.title` class and section 4 below.
+Read the kind files and the references below from this skill's own `references/` folder, in steps:
+1. **The kind file with `references/measuring.md`,** as you put the question up as the board's title. The title needs only the kit's `.title` class and section 4 below.
 2. **Before you measure or place anything else:** `references/board-anatomy.md` and `references/writing.md`, with `references/pixels.md` when you measure how much of a page a colour paints (a surface, or light patches in a dark theme). The three fit in one read.
 3. **A second kind file,** when two rows fit, in a read of its own.
-
-```js
-const read = files => Promise.all(files.map(resource => skills.read({ package: 'skill://system/dessn-audit', resource }))).then(parts => parts.join('\n\n'))
-return read(['references/palette-change.md', 'references/measuring.md'])
-```
 
 ## 3. Evidence first
 
@@ -78,8 +73,8 @@ A board looks considered when a few habits hold in every note and plate, whateve
 
 ## 6. Build it where they can watch
 
-1. **Put the question up as the title in your first program on the board,** the one that reads the kind file. Then research in parallel: the code reads, the token values and the counts.
-2. **Place the Today beat in the program that starts the measuring,** with what the code reads already give: its head, its claim unless it waits on a count, and plates of the definition, ramp, token pairs or reach. The person sees the work begin, at no cost in time. A census or ratio the beat quotes from the pages goes in with `updateHtml` when its counts land. Leave room above it for the opening (board-anatomy.md, "Room"), so nothing moves when the answer arrives. Then measure every page in scope, and rank where the measure separates them. For a proposal, make the proposed build earlier, in the program that reads board-anatomy.md (the kind file says how), so the measuring covers both sides.
+1. **Put the question up as the title in your first program on the board,** once you have read the kind file. Then research in parallel: the code reads, the token values and the counts.
+2. **Place the Today beat in the program that starts the measuring,** with what the code reads already give: its head, its claim unless it waits on a count, and plates of the definition, ramp, token pairs or reach. The person sees the work begin, at no cost in time. A census or ratio the beat quotes from the pages goes in with `updateHtml` when its counts land. Leave room above it for the opening (board-anatomy.md, "Room"), so nothing moves when the answer arrives. Then measure every page in scope, and rank where the measure separates them. For a proposal, make the proposed build earlier, before the measuring starts (the kind file says how), so the measuring covers both sides.
 3. **Write the opening once the measures are in:** the short answer, its numbers and the recommendation. You know the answer then, and the top of the board shouldn't stay a bare title for most of the run. The reconcile read checks it against everything beneath it.
 4. **Place the rest in reading order, one beat or tier per program,** on a grid planned with room for the notes still to come: its head, then its frames in their ranked slots with caption heads (the `caption` option), with their captions and pointers filled in from the measures. Each part of the story then arrives whole, rather than all the frames, then all the pointers, then all the words.
 5. **View the board after the first beat of evidence,** and fix its `issues` in place, so the beats after it don't repeat them.

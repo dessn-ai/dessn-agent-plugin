@@ -41,6 +41,6 @@ An answer can be hundreds of kilobytes (every token of a large theme). Reduce it
 
 ## The board
 
-Draw the sections as plates of values on one board, laid out as a page that reads top to bottom. `skill://system/dessn-audit`'s `references/board-anatomy.md` (Sizes, Plates, The grid) has the note kit and the text sizes: a board shows at fit at about 0.05 to 0.1 zoom, so headings of 96 to 280 px read there, captions and labels of 40 to 56 px read from about 0.1, and anything smaller is a smudge. Read it for the sizes only. Components are frames, placed with `canvas.createFrame` from the pages that show them.
+Draw the sections as plates of values on one board, laid out as a page that reads top to bottom. The dessn-audit skill's `references/board-anatomy.md` (Sizes, Plates, The grid) has the note kit and the text sizes: a board shows at fit at about 0.05 to 0.1 zoom, so headings of 96 to 280 px read there, captions and labels of 40 to 56 px read from about 0.1, and anything smaller is a smudge. Read it for the sizes only. Components are frames, placed with `canvas.createFrame` from the pages that show them.
 
 A first design system page is for taking in the system: the colour groups the theme names, the type styles in use, the scale steps, a few components and the main icons, with a count where more exist ("and 24 more steps"). The person can ask for any section in full. One look at the whole board (`canvas.viewBoard`) catches a blank, clipped or overlapping plate; fix what it shows and the page is done.

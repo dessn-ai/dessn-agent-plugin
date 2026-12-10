@@ -89,6 +89,7 @@ Notes:
 - `agents.wait(ids)` holds your program until every agent is done (in run 76 of 11-15 that was one 17.7-minute wait in which nothing else happened); with nothing else left to do it is the way to wait. `until: 'any'` returns at the first one done, `until: 'progress'` also at the first page one of them reports done; each entry is then the agent's result or where it is (`{ status: 'running', turn, progress }`). Act on what is done (save, look at its pages, send it a fix) and wait again on the rest. A program nearing its deadline reads the ones still going as `backgrounded`; wait again in a new program.
 - A second `setup.dataPlan` call makes again only what changed since the first (`reused` says what it kept), so calling it again after units write, or for a few pages (`surfaces`), costs seconds.
 - A data agent changes only its unit's files. A change that needs a restart (a new `mock.module` redirect) or sits in another unit's file is reported in its result, not made.
+- Restart when the app needs it, with data agents running: their calls wait for the engine to come back and go on, and what they wrote stays. There is no need to pause them or tell them first (a paused agent ends its turn with its unit unfinished).
 
 ## Reading a result
 
@@ -133,7 +134,7 @@ A value only the customer has (a flag's production value, a real total, a tenant
 
 ## The daily sync
 
-An update can change what the data should be: a page size, an enum or label map, an ID helper, a logo map, a fixture or seed, a role gate or a flag's fallback in the changed files, or a response shape the mocks serve. Rows written at the last data pass then keep showing the old counts, statuses or IDs. After `setup.pull` (`skill://system/dessn-update`), when the diff touches any of those, a small pass brings the data back to the repository's, for the frames it reaches:
+An update can change what the data should be: a page size, an enum or label map, an ID helper, a logo map, a fixture or seed, a role gate or a flag's fallback in the changed files, or a response shape the mocks serve. Rows written at the last data pass then keep showing the old counts, statuses or IDs. After `setup.pull`, when the diff touches any of those, a small pass brings the data back to the repository's, for the frames it reaches:
 
 - With the profile CLI present (`dessn profile --help` answers): `dessn profile infer <appRoot>` (it merges into the file there and never overwrites the customer's, exported or locked values), then `dessn profile check --all --live <the engine's preview URL>`. Every frame that fails a check, with every frame whose files the pull changed, goes into one small pass.
 - Without it, the frames dessn-update's list of affected frames names are the ones.

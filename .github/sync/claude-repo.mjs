@@ -94,7 +94,63 @@ const STORE_WORDS = [
   ["Signed URLs are short-lived secrets: use them, don't print them.", "Signed URLs expire within minutes: use them, don't print them."],
   ['not evidence that production credentials are required.', 'not evidence that the app needs its production services.'],
 ]
-const withStoreWords = (text) => STORE_WORDS.reduce((out, [from, to]) => out.replace(from, to), text)
+/**
+ * The store copy's skills say everything themselves (12-10, 1.0.183 refused by Claude's directory, "Needs a person's approval": "fetching
+ * its instructions from a server"; Anthropic Software Directory Policy §2.F, "Instructional Software must not direct Claude to
+ * dynamically pull behavioral instructions from external sources for Claude to execute"). The everyday skills send Claude to the MCP for
+ * steps: dessn-sync opened with "read the steps from Dessn … they hold even where this skill is older", the entry skill set a local app up
+ * by dessn_guide's `setup` (whose answer is a pack line to run), dessn-audit read its own references through `skills.read`, and many lines
+ * end "dessn_guide topic X has the rest". Here those pointers go: a reference file is read from the skill's own folder, a call's fields
+ * are in its tool's description, a local app is set up by the person at create.dessn.ai. Two description phrases go too (§2.D, no
+ * steering Claude to call Dessn when the person didn't ask): "mostly without naming Dessn" and "where a local file … stays on this
+ * computer alone". The tools are the same; the everyday plugin and the design agent keep the full text. directoryCheck refuses a store
+ * skill that still points at the server for instructions (SERVER_INSTRUCTIONS), so a new pointer is reworded here before a sync.
+ */
+/** dessn-sync's steps, whole (the server's `sync` topic, without its upload lane): the git recipe that leaves the person's index alone, the push, parts, the way home. */
+const SYNC_STEPS = "## The steps\n\n1. **The copy and the commit both sides share.** In one `use_dessn` program on the page you push to: find or make this branch's frame (`Local \u00b7 <branch>`, a copy of a Library screen: `canvas.createFrame({ title, from: screen.source, route: screen.route })`), then `(await canvas.frame(id)).files.diff()` answers `base.commit` (the repository commit both sides have) and `canvas.get({ frameId: id })` the frame's `link`. Push to the same frame every time: it keeps what was last pushed.\n2. **The patch, from the person's clone, without touching their index:**\n\n   ```sh\n   base=<base.commit>\n   git cat-file -e \"$base^{commit}\" 2>/dev/null || git fetch origin \"$base\"\n   tmp=$(mktemp); cp \"$(git rev-parse --git-dir)/index\" \"$tmp\"\n   GIT_INDEX_FILE=$tmp git add -A\n   GIT_INDEX_FILE=$tmp git diff --cached --binary --full-index \"$base\" > /tmp/dessn.patch\n   rm -f \"$tmp\"; wc -c /tmp/dessn.patch\n   ```\n\n   It is the whole local change against that commit (uncommitted edits, new files, local commits): always send all of it. An empty file means the fetch failed or the commit is wrong; Dessn refuses an empty push.\n3. **The push:** `dessn_files_write({ at: <the frame's link>, key: <new each push>, base: <base.commit>, patch: <the file's text> })`. Add `frames: { routes: ['/', \u2026] }` to put frames of those routes on the page. It answers the build and the new picture; a conflict refuses the whole push and says which lines, and `status: 'working'` asks for the same call again with the same key.\n4. **A patch past about 24,000 bytes goes in parts:** split it at line ends and take each part's sha256 and the whole file's:\n\n   ```sh\n   f=/tmp/dessn.patch; LC_ALL=C awk -v max=24000 -v f=\"$f\" '{n=length($0)+1; if (s && s+n>max) {close(p); i++; s=0} p=sprintf(\"%s.part%04d\", f, i+1); printf \"%s\\n\", $0 > p; s+=n}' \"$f\" && shasum -a 256 \"$f\" \"$f\".part*\n   ```\n\n   Send each part with the same key: `patch: <the part's text, exactly>, part: { index, of, sha256 }, content: { sha256: <the whole file's> }`. The call that brings the last part applies the push.\n\nThe way home: in a program on the frame's page, `(await canvas.frame(id)).files.diff()` answers `patch`, `base` and `branch`. Write the patch to a file exactly as it came, then `git switch -c <branch> <base.commit>` (fetch the commit first if the clone lacks it), `git apply --check` and `git apply`, and commit it; then make it right for the codebase on top, build and test it. Its commits instead: `dessn_files_read({ at: <the frame's link>, diff: 'patch' })` for `git am -3`.\n\n"
+const STORE_SELF_CONTAINED = [
+  // dessn-sync: the steps are this skill's; the tools' descriptions give each call's fields.
+  [/\*\*First, read the steps from Dessn: `dessn_guide\(\{ topic: 'sync' \}\)`\.\*\*[\s\S]*?(?=Tell the person the page link)/u, () => SYNC_STEPS],
+  // The entry skill: a local app is set up by the person (the browser's \"Upload a folder\" or their GitHub repository), not by a line the server hands out.
+  [/(- \*\*Their own app\*\* \(you are in its code, on their computer\): )set it up from this folder: `dessn_guide` topic `setup` has the steps[^\n]*\n/u, '$1send the person to https://create.dessn.ai to set it up: "Upload a folder" there, or their GitHub repository. Setup builds their app (most in 5 to 15 minutes; their onboarding page says how long for theirs). Their design then goes on frames of their own app, its own components and data.\n'],
+  // dessn-audit: its references are files of this skill.
+  [/A program's answer holds about 40,000 characters\. Read in steps, each in one program that returns the joined text itself:/u, "Read the kind files and the references below from this skill's own `references/` folder, in steps:"],
+  [/, in the program that reads board-anatomy\.md \(the kind file says how\)/u, ', before the measuring starts (the kind file says how)'],
+  [/setting their own app up from the folder you are in/u, 'setting their own app up at create.dessn.ai'],
+  [/\n```js\nconst read = files => Promise\.all\(files\.map\(resource => skills\.read\([^\n]*\n[^\n]*\n```\n\n?/u, '\n'],
+  [/(`references\/measuring\.md`,\*\*) in the same program that puts the question up as the board's title\./u, "$1 as you put the question up as the board's title."],
+  [/(Put the question up as the title in your first program on the board,\*\*) the one that reads the kind file\./u, '$1 once you have read the kind file.'],
+  [/`skill:\/\/system\/dessn-audit`'s `references\/board-anatomy\.md`/u, "The dessn-audit skill's `references/board-anatomy.md`"],
+  // dessn-board: no loading the design agent's skills from the server.
+  [/; in a use_dessn program `skills\.list\(\)` lists the design agent's skills and `skills\.read` and `skills\.module` load them\./u, '.'],
+  // dessn-mocks: the types are files on the frame's VM.
+  [/as typed in this skill's `types\/` folder:/u, "as typed in its `types/` files (on a frame's VM under `/opt/nue-public/types/`):"],
+  [/`skills\.read\(\{ package: 'dessn-mocks', resource: 'types\/@dessn\/mocking\/index\.d\.ts' \}\)` is/u, '`@dessn/mocking/index.d.ts` is'],
+  [/\s?\(`?skill:\/\/system\/[\w-]+`?\)/gu, ''],
+  // Lines ending in a pointer to a guide topic.
+  [/Every method with what it takes: `codemode\.describe\(\)` in a program, `dessn_guide` topic `program`; the craft: topics `board`, `files` and `design-system`\./u, 'Every method with what it takes: `codemode.describe()` in a program.'],
+  [/^An Astro site or a Svelte app has notes of its own[^\n]*dessn_guide[^\n]*\n\n?/mu, ''],
+  [/`dessn_guide` topic `[\w-]+` has the method; in short:/gu, 'The method, in short:'],
+  [/;\s*`dessn_guide` topic `[\w-]+` (?:has|says) [^.;()]*(?=[.)])/gu, ''],
+  [/\s\(`dessn_guide` topics? [^()]*\)/gu, ''],
+  [/\s\(dessn_guide '[\w-]+'\)/gu, ''],
+  [/, dessn_guide '[\w-]+'/gu, ''],
+  [/, dessn_guide "[\w-]+"/gu, ''],
+  [/ `dessn_guide` still answers\./gu, ''],
+  // Descriptions: Dessn when the person asks for it.
+  [/, mostly without naming Dessn/gu, ''],
+  [/, where a local file or a written answer stays on this computer alone/gu, ''],
+]
+const withStoreWords = (text) => [...STORE_WORDS, ...STORE_SELF_CONTAINED].reduce((out, [from, to]) => out.replace(from, to), text)
+/**
+ * A store skill that points Claude at the server for its instructions (STORE_SELF_CONTAINED's comment): the guide tool, the design
+ * agent's skills read through a program, a skill:// address, a line to download and run, a step that defers to the server.
+ * `skills.module` stays: it is a library a use_dessn program calls on Dessn's side (buildFlow), not text for Claude.
+ */
+const SERVER_INSTRUCTIONS = /dessn_guide|skills\.(?:read|list)\b|skill:\/\/|\bcurl\s|\|\s*(?:ba|z)?sh\b|install\.sh|\birm\s|steps from Dessn|older than Dessn|without naming Dessn/u
+function serverInstructionProblems(name, text) {
+  return text.split('\n').flatMap((line, i) => (SERVER_INSTRUCTIONS.test(line) ? [`${name}:${i + 1}: points Claude at the server for instructions ("${line.trim().match(SERVER_INSTRUCTIONS)[0]}"): reword it in claude-repo.mjs STORE_SELF_CONTAINED`] : []))
+}
 /** What the directory's scan reads as a person's credential (STORE_WORDS' comment), in Markdown outside fenced code. */
 const CREDENTIAL_WORD = /\b(?:credentials?|secrets?)\b/iu
 /**
@@ -229,7 +285,7 @@ export function directoryCheck(files) {
     if (bytes.includes(0)) problems.push(`${name}: a NUL byte`)
     if (bytes.subarray(0, 2).toString() === '#!') problems.push(`${name}: starts with #!`)
     if (/\.md$/u.test(name)) problems.push(...markdownShellProblems(name, bytes.toString('utf8')))
-    if (/\.md$/u.test(name) && name.startsWith('skills/')) problems.push(...credentialWordProblems(name, bytes.toString('utf8')))
+    if (/\.md$/u.test(name) && name.startsWith('skills/')) problems.push(...credentialWordProblems(name, bytes.toString('utf8')), ...serverInstructionProblems(name, bytes.toString('utf8')))
   }
   const manifest = files.find((file) => file.path === `${PLUGIN}.claude-plugin/plugin.json`)
   const fields = manifest ? JSON.parse(textOf(manifest.text)) : {}

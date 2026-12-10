@@ -5,7 +5,7 @@ description: Lay out Dessn canvas pages a person can read without the chat, by t
 
 # Boards on Dessn
 
-Dessn's own design agent lays out every page by these rules; they are its words, the same text its prompt reads. In a program these are the same `canvas.*` calls, `pageId` left out meaning the program's page, and `layoutWarnings` come in its answer. A flow board is skill **dessn-flows-plan** (a plan you write as data, laid out by `buildFlow`), an audit **dessn-audit**, a page of the design system **dessn-design-system**; in a use_dessn program `skills.list()` lists the design agent's skills and `skills.read` and `skills.module` load them.
+Dessn's own design agent lays out every page by these rules; they are its words, the same text its prompt reads. In a program these are the same `canvas.*` calls, `pageId` left out meaning the program's page, and `layoutWarnings` come in its answer. A flow board is skill **dessn-flows-plan** (a plan you write as data, laid out by `buildFlow`), an audit **dessn-audit**, a page of the design system **dessn-design-system**.
 
 ## How a board is composed
 

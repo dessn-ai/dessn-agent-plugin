@@ -110,6 +110,26 @@ export default defineMock({
   Each variant is its own frame.
 - Grants the person gives in Play are kept per app on that device across launches, as an iPhone keeps them.
 
+## VPN apps and their network extension
+
+- The kit's NetworkExtension answers as an iPhone where the app holds the VPN entitlement: a tunnel configuration saves
+  (the first save asks the person, as `permissions`' prompt answers), loads back, and `startVPNTunnel` goes connecting,
+  then connected (`NEVPNStatusDidChange` for the app's connection, `connectedDate` set); stop goes disconnecting, then
+  disconnected. Configurations live for the app's run: a fresh launch has none, so a connected screen is reached by its
+  steps (tap the app's connect button) or kept as a state. Kits before iOS release 6.9.3.3 r76933b answered every save
+  "IPC failed".
+- The app's packet tunnel extension does not run on the canvas. What the app sends it comes to the mocks instead, as
+  `POST https://dessn.local/__dessn/networkextension/<the tunnel's providerBundleIdentifier>` with header
+  `X-Dessn-Network-Extension`: `start` (body: JSON `{"options": {<key>: <text or base64>}}`, the options of
+  `startVPNTunnel(options:)`, e.g. the configuration it connects with) or `provider-message` (body: the exact bytes of
+  `NETunnelProviderSession.sendProviderMessage`). A 2xx answer's body is the extension's reply; anything else replies
+  nil. Unanswered, they are in `unanswered` like any request, and the app's connected screens show zeros and empty
+  logs.
+- Answer them in one mock from the app's own message types (its tunnel message enum and the response structs its
+  extension encodes, read in the extension target's code): live counters that grow with each poll, log lines and
+  requests with plausible hosts, routes that name the configuration the `start` options carried. A connected screen,
+  its statistics, logs and requests are then main screens like any other.
+
 ## The kit and what is on the VM
 
 - `/opt/dessn-ios/FRAMEWORKS.md` says, for every Apple framework, what this VM's kit does with it: supported, partial

@@ -188,8 +188,7 @@ is opened at its gate (a flag row, a plan or tenant field, the product's own
 fixture mode), never replaced to manufacture route coverage.
 
 An Electron app's macOS surfaces (tray, menus, notifications, dialogs, window
-chrome) come from its main process, replayed in named scenarios
-(skill://system/dessn-os-surfaces). When an OS frame embeds a renderer route (a
+chrome) come from its main process, replayed in named scenarios. When an OS frame embeds a renderer route (a
 tray panel, a window's content) it adds `dessn_scenario=<scenario id>` to that
 route's URL. A renderer whose state must match the main-process state (the panel
 says "Now transcribing…" while the tray shows recording) reads that parameter in

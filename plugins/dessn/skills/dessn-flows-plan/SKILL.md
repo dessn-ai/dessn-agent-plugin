@@ -1,6 +1,6 @@
 ---
 name: dessn-flows-plan
-description: Mapping a user flow or journey on the canvas as a flow board, laid out by the library's buildFlow in one call from a plan you write as data (the steps by lane, how each is reached, the arrows) - the steps in order under the page's heading, numbered and captioned, with arrows, notes and where people may get stuck. A step that is a saved Library page or state (reach { state }, its route) is placed as it is, with its saved picture and no browser - four saved pages with layout and arrows in 10–19 s; buildFlow(plan, { pageId }) makes step 1's frame on an empty page. Only steps no saved page shows (a click, a typed value, an error) are driven, on a few Chromes at once (14–27 in 16–45 s). It keeps the plan as the project's flow and answers what it placed and what failed. Use when the person asks to map out, show or walk through a user flow, journey or storyboard (their main flow), or a feature's happy path with its edge cases, errors and empty states. Not for a single page, one of its states, or variants of it.
+description: Mapping a user flow or journey on the canvas as a flow board, laid out by the library's buildFlow in one call from a plan you write as data (the steps by lane, how each is reached, the arrows) - the steps in order under the page's heading, numbered and captioned, with arrows, notes and where people may get stuck. A step that is a saved Library page or state (reach { state }, its route) is placed as it is, with its saved picture and no browser - four saved pages with layout and arrows in 10–19 s; With no frame yet it makes step 1's on the person's page. Only steps no saved page shows (a click, a typed value, an error) are driven, on a few Chromes at once (14–27 in 16–45 s). Use when the person asks to map out, show or walk through a user flow, journey or storyboard (their main flow), or a feature's happy path with its edge cases, errors and empty states. Also a flow on the board (check its links, fix a step), read by canvas.flowOf and fixed in place. Not for a single page, one of its states, or variants of it.
 ---
 
 # Flow boards from a plan
@@ -35,12 +35,41 @@ A whole board is a few programs:
    return await (await skills.module('dessn-flows-plan')).buildFlow(plan, { pageId })     // no frame yet: step 1's is made from the Library
    ```
 
+   The board goes on the page the person is chatting on (this thread's page, `home` in `canvas.listPages`): that is where they
+   look for it. With no root and no `pageId`, `buildFlow` and `placeStoredFlow` put it there. A page that already holds work takes
+   it too: the board goes under what is there (§3, Where). Another page is for when they name one or ask for a new one.
+
 3. **Read its report** (§4): place what it couldn't, if you can make it show, in one more program.
 4. **Reply** with the report.
 
 What it costs: the model writes a plan of 14–27 steps in 2–4k tokens (20–35 s), four saved pages in a few hundred. The same
 boards built by hand took 12–14 minutes: reading code one file per step, loading routes only to see what they show, placing
 and captioning frame by frame, then loading every state a second time to check it.
+
+## A flow already on the board
+
+A person who asks about "this flow" or "the flow" on a board that already has one (find its wrong links, fix a step, add the
+case it misses) means the frames and arrows they are looking at. `canvas.flowOf({ frameId })` (or `f.flow()`) reads it in one
+call: its frames in the order its arrows run, each arrow with its ends, label and the element it starts at, the page's other
+flows (so you know which one they are in), and `code`, how those frames' code stands now. The turn's facts say the same for a
+frame the message points at ("a step of a flow of 4 frames …").
+
+A flow made days ago runs the code it was made from. `code.older` names the frames whose base is older than the Library's
+current version, and `code.repo` says when the Library itself is behind the repository's branch; `code.note` gives the calls
+that read what changed (`lib.git` log and diff from a frame's `base.library` on `canvas.libraryCode()`, `repo.pull` for commits
+not in the Library yet). Checking a link against a frame's own files then checks the old code: read what changed first, and
+say it (a route renamed, a link that now goes elsewhere, a screen gone). Their question is about the app as it is now.
+
+The flow is fixed where it stands, so the person sees the one they asked about change:
+
+- a link that goes elsewhere now: `canvas.updateArrow({ id, to: <frame id>, label })` re-attaches its end and keeps the arrow;
+- a step whose screen moved: `canvas.setRoute({ frameId, route })`, or the frame brought up to the current code
+  (`await f.catchUp()` applies the Library's change in it with `git apply --3way`; the same diff applied by hand works too.
+  Once the frame holds the change, Dessn reads it current; or `repo.pull` and a merge);
+- a step the flow lacks: a frame of it beside the flow, `connect`ed in, then `canvas.arrangeFlow({ root: entry })`;
+- a step that no longer exists: say so on the board (a caption) or remove its frame and arrows, as they asked.
+
+`buildFlow` lays a new board; it is for a flow the board does not have yet.
 
 ## 0. A flow already stored
 
@@ -51,7 +80,7 @@ Library runs now), the turn's facts name them in `<stored_flows>` when the messa
 reads one whole.
 
 ```js
-return await (await skills.module('dessn-flows-plan')).placeStoredFlow('Checkout', { root: f.id })   // or { pageId } for a fresh entry frame
+return await (await skills.module('dessn-flows-plan')).placeStoredFlow('Checkout', { root: f.id })   // or { pageId } (left out: this thread's page) for a fresh entry frame
 ```
 
 places one in a call: on its build (`current: true`) each frame goes up from its frozen state with no Chrome and no plan to

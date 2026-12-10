@@ -38,9 +38,11 @@ You need a Dessn account: https://create.dessn.ai (the sign-in your agent opens 
 
 ## What it runs and what it reaches
 
-- **Network:** one endpoint, the Dessn MCP at `https://mcp.dessn.ai/mcp?via=claude-dir`, signed in with OAuth in your browser (PKCE; no password or key is stored by
-  the plugin). Nothing else is downloaded or called.
-- **Nothing runs on your computer:** no hooks, scripts or local servers; the plugin is the MCP's address and Markdown skills.
+- **Sign-in:** your Dessn account, with OAuth in your browser (PKCE). You press Allow once; the plugin stores no password or key.
+- **Network:** the plugin reaches one endpoint, the Dessn MCP at `https://mcp.dessn.ai/mcp?via=claude-dir`.
+- **What it sends to Dessn:** what you ask your agent to do in Dessn, and your app's code when you ask to put it on Dessn or push a local change. It goes to your Dessn team's workspace, handled as the privacy policy below says.
+- **Commands Dessn may answer:** when you ask to set your app up from its folder or to move a large change, a Dessn tool can answer a command for your agent to run: Dessn's own script that packs the folder (you can read it first), or an upload with `curl` to a link made for your account. Nothing else is downloaded.
+- **Nothing ships to run on your computer:** no hooks, scripts, packages or local servers. The plugin is the MCP's address and Markdown skills, and the skills hold their own steps: they don't fetch instructions from a server.
 
 <!-- copy:quotes -->
 ## What teams say

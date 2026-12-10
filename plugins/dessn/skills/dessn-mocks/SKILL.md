@@ -480,7 +480,7 @@ A web app's sign-up, log-in, onboarding and checkout arrive walked by the engine
 - Read `references/unmocked-requests.md` for what a request no mock answers gets (a 599 `DESSN_MOCK_UNMATCHED`, fail-closed
   sockets), what still goes out, report-only previews and `network.allow`.
 - Read `references/static-html.md` on a site of plain `.html` pages (adapter `static-html`): what mocks reach (no module redirects), files a page loads from its backend, early XHRs, `.dessn/public/`. Which file is which URL is dessn-engine's `references/static-html.md`.
-- Read `references/ios-sdk-mocks.md` on an iOS app: SDK mocks in Swift (Firebase, RevenueCat…), their data and switches, `ios-mocks`, the app's container (files, UserDefaults, app groups), camera and media, device state per screen (permissions, env, location, Health), which Apple frameworks the kit runs (`/opt/dessn-ios/FRAMEWORKS.md`), and what an unanswered iOS request gets.
+- Read `references/ios-sdk-mocks.md` on an iOS app: SDK mocks in Swift (Firebase, RevenueCat…), their data and switches, `ios-mocks`, the app's container (files, UserDefaults, app groups), camera and media, device state per screen (permissions, env, location, Health), a VPN app's network extension (its messages are mocks), which Apple frameworks the kit runs (`/opt/dessn-ios/FRAMEWORKS.md`), and what an unanswered iOS request gets.
 - Read `references/headless-cms.md` for a headless-CMS rendering host (Sitecore JSS / XM Cloud and the like): where its content is requested, the
   rendering and field shapes, partial designs, component-level
   `getStaticProps`, and running a page's `getStaticProps` in the preview.
