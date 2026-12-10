@@ -25,15 +25,10 @@ You need a Dessn account: https://create.dessn.ai (the sign-in your agent opens 
 
 ## The skills
 
-- `dessn`: start here. Finding the person's project and pages, and which tool and guide does which job.
-- `dessn-design`: a screen, its states and variations, each a copy of the app's own frame whose code is changed.
-- `dessn-board`: boards of the app's screens, user flows with labelled arrows, diagrams, findings pointed at an element.
-- `dessn-audit`: design audits and proposed design-system changes across screens.
-- `dessn-design-system`: a page that shows the app's design system.
-- `dessn-sync`: move code between a local checkout and a Dessn frame with git, both ways.
-- `dessn-cloud-code`: work with the app's code in Dessn's cloud, with no local checkout.
+Every skill of Dessn's own plugin, each holding its whole method (a skill's references are files in its folder). This list is written from the plugin's own skills by each sync:
 
-Each skill names the `dessn_guide` topic that has the whole method; the Dessn MCP answers those with the tools it lists.
+<!-- skills -->
+<!-- /skills -->
 
 ## Layout
 

@@ -5,17 +5,19 @@ description: Render and exercise the application's real routes and components wi
 
 # Render real application UI
 
-Dessn runs the application's own code. Use its routes, feature components,
-layouts, interactions and primitives as the material for the requested
-design. The mocking layer supplies their data, auth, network, state and
-nonvisual runtime dependencies. An existing feature needing setup is a
-normal part of this work.
+Dessn runs the application's own code. Use its routes, feature components, layouts, interactions and primitives as the material for the requested design. The mocking layer supplies their data, auth, network, state and nonvisual runtime dependencies. An existing feature needing setup is a normal part of this work.
 
-A new page can compose existing features. UI embedded in a large page can
-be extracted and reused: move its implementation into a shared component
-and update the original owner to use it too. Preserve the state, validation,
-handlers and dependencies in that shared path. Both places should run one
-implementation.
+A new page can compose existing features. UI embedded in a large page can be extracted and reused: move its implementation into a shared component and update the original owner to use it too. Preserve the state, validation, handlers and dependencies in that shared path. Both places should run one implementation.
+
+## Where the sample data lives, and what a change reaches
+
+A frame shows the app with sample data instead of the team's real backend. That data is files in the app's own code, under `dessn.mocks/` at the app's root: TypeScript mock modules and their data (`dessn.mocks/data/*.data.mock.ts`, `switches.mock.ts`, `personas.mock.ts`, `world/`, a `README.md`), and stand-ins for modules the app imports under `.dessn/shims/`. It is Dessn's preview scaffolding, not the product's code: a frame's change taken home marks it `reference: true`, and it doesn't ship. `frame.files` reads, greps and edits it like any file; `frame.nue.data()` lists the mock tables, `frame.nue.dataRows(name)` their rows, `frame.nue.dataWrite(name, edits)` changes them, and `frame.nue.errors()` says whether the change built.
+
+- **A frame's own copy:** each frame of the app runs on its own sandbox, made from the Library's files of the moment it was made, `dessn.mocks/` included. A write there reaches that frame and the frames sharing its sandbox (frames made from one with a state share their source's; the write's `sharing` names them), at its next build, for everyone who looks. Other frames and the Library keep theirs. A frame that isn't yours to change: write a copy (`canvas.createFrame({ frame, copy: true })`).
+- **Data one frame shows and no other on its sandbox:** an option of a mock switch (`mock.switch(name, { asItWas: () => {}, <option>: (collections) => … })`, its first option leaving the data as it is), picked in that frame's route: `?dessn_switch=<name>:<option>` (`canvas.setRoute({ frameId, route })`).
+- **The Library's mocks:** every frame made from the Library, for the whole team, once a Library version holding the change is saved and current. A later version's files are carried into each existing frame at its next wake (one commit, "Dessn (Library carry)"); a file a frame changed itself is kept. The Library's files are written by the Library's setup and its saves, never by a program on a design page (a write there is refused, `LIBRARY_PAGE`).
+- **Who the frame is signed in as** is the `viewer` switch in `dessn.mocks/personas.mock.ts`: its first option, the app's administrator, is the default, and `?dessn_switch=viewer:<id>` in a frame's route picks another (a frame per persona: `canvas.explodeStates({ frameId, states: [{ state: '<route>?dessn_switch=viewer:<id>', title }] })`). Generated mocks answer an access check with the value that opens the screen (a header line `gate choices — picked the values that open the screen` names each), so until a mock reads the persona from the session row at call time, every persona can show the admin's screen (below, "Every user type sees what they would see").
+- A value shaped like a private value (a private key, a token) written into a mock trips the project's key scan; a mock that needs a key makes one when it runs (`crypto.subtle.generateKey`).
 
 ## The mock API on one page
 

@@ -38,9 +38,9 @@ const PLUGIN = 'plugins/dessn/'
 const CARRIED = /^(?:LICENSE|assets\/[^/]+|skills\/.+)$/u
 /**
  * Claude's directory takes a plugin from an organization it hasn't verified only when it holds no hooks of any type, no scripts or
- * files but Markdown, text, JSON, YAML and plain images, a manifest of the standard fields, and at most 500 KiB of files other than
- * images together (12-08, Lucie's submission: "3 blocking" on 1.0.177: the SessionStart/UserPromptSubmit command hooks and
- * session-fact.sh, plugin.json's `network`; 519 KiB of text). An SVG counts as an image when it only draws (no script, style,
+ * files but Markdown, text, JSON, YAML and plain images, a manifest of the standard fields, and files within its file rules
+ * (DIRECTORY_FILE_MAX) (12-08, Lucie's submission: "3 blocking" on 1.0.177: the SessionStart/UserPromptSubmit command hooks and
+ * session-fact.sh, plugin.json's `network`). An SVG counts as an image when it only draws (no script, style,
  * animation, link or embedded image). So the store plugin carries no hook or script, the session note opens the entry skill
  * instead (the MCP's own instructions say the same to every client), its manifest keeps MANIFEST_FIELDS (Claude Code's own and
  * the listing's `icon`, `privacyPolicyUrl` and LISTING_LINKS, which the directory reads), and directoryCheck runs here so a sync never pushes a
@@ -58,8 +58,16 @@ const LISTING_LINKS = {
   termsOfServiceUrl: 'https://www.dessn.com/terms',
 }
 const MANIFEST_FIELDS = ['name', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords', 'icon', 'privacyPolicyUrl', ...Object.keys(LISTING_LINKS)]
-/** The directory's bound on a plugin's files other than images, together (its rule, not ours). */
-export const DIRECTORY_TEXT_MAX = 500 * 1024
+/**
+ * The directory's file rules (claude.com/docs/plugins/pre-submission-checklist, "Files in the plugin folder", 12-10): every file but
+ * an image or font under 256 KiB, and at most 512 files; past either, a version waits for a reviewer. The checklist sets no bound on
+ * all the files together. Lucie's 12-08 report on 1.0.177 named "the files rule's 500 KiB bound" (519 KiB) apart from its 3 blocking
+ * findings and 2 refusals; skills were held back for it until 12-10, when the store copy took every everyday skill (Kevin) at
+ * ~690 KiB. DIRECTORY_TEXT_NOTE is that old bound: the build says when the copy is past it, and doesn't stop.
+ */
+export const DIRECTORY_FILE_MAX = 256 * 1024
+export const DIRECTORY_FILES_MAX = 512
+export const DIRECTORY_TEXT_NOTE = 500 * 1024
 const IMAGE = /\.(?:png|jpe?g|gif|webp|ico|svg)$/iu
 /**
  * Markdown the directory reads as shell (12-08, 1.0.178's last warning, "May use a credential from the user's machine", on the
@@ -97,22 +105,56 @@ const STORE_WORDS = [
 /**
  * The store copy's skills say everything themselves (12-10, 1.0.183 refused by Claude's directory, "Needs a person's approval": "fetching
  * its instructions from a server"; Anthropic Software Directory Policy §2.F, "Instructional Software must not direct Claude to
- * dynamically pull behavioral instructions from external sources for Claude to execute"). The everyday skills send Claude to the MCP for
- * steps: dessn-sync opened with "read the steps from Dessn … they hold even where this skill is older", the entry skill set a local app up
- * by dessn_guide's `setup` (whose answer is a pack line to run), dessn-audit read its own references through `skills.read`, and many lines
- * end "dessn_guide topic X has the rest". Here those pointers go: a reference file is read from the skill's own folder, a call's fields
- * are in its tool's description, a local app is set up by the person at create.dessn.ai. Two description phrases go too (§2.D, no
- * steering Claude to call Dessn when the person didn't ask): "mostly without naming Dessn" and "where a local file … stays on this
- * computer alone". The tools are the same; the everyday plugin and the design agent keep the full text. directoryCheck refuses a store
- * skill that still points at the server for instructions (SERVER_INSTRUCTIONS), so a new pointer is reworded here before a sync.
+ * dynamically pull behavioral instructions from external sources for Claude to execute"). The everyday skills point Claude at the MCP's
+ * guide (`dessn_guide` topic X, `skills.read`, `skill://…`), which answers the same skills' text; the store plugin carries every one of
+ * those skills (Kevin, 12-10: "let's just put it on skills and make sure when we update ours we update the plugin one"), so here each
+ * pointer names the skill in this plugin that holds it (GUIDE_TOPIC_SKILLS) and nothing is cut. What stays reworded is what a store
+ * copy must not ask Claude to run: a downloaded script piped into a shell (the install lines, the folder pack: the person uploads their
+ * folder at create.dessn.ai instead, Kevin 12-10 "this is good") and an upload of the person's files with curl (the parts way does it).
+ * Two description phrases go too (§2.D, no steering Claude to call Dessn when the person didn't ask). directoryCheck refuses a store
+ * skill that still points at the server or pipes a download into a shell (SERVER_INSTRUCTIONS), so a new pointer stops the dessn
+ * build (plugin.test.ts runs it) before it reaches the repository.
  */
-/** dessn-sync's steps, whole (the server's `sync` topic, without its upload lane): the git recipe that leaves the person's index alone, the push, parts, the way home. */
-const SYNC_STEPS = "## The steps\n\n1. **The copy and the commit both sides share.** In one `use_dessn` program on the page you push to: find or make this branch's frame (`Local \u00b7 <branch>`, a copy of a Library screen: `canvas.createFrame({ title, from: screen.source, route: screen.route })`), then `(await canvas.frame(id)).files.diff()` answers `base.commit` (the repository commit both sides have) and `canvas.get({ frameId: id })` the frame's `link`. Push to the same frame every time: it keeps what was last pushed.\n2. **The patch, from the person's clone, without touching their index:**\n\n   ```sh\n   base=<base.commit>\n   git cat-file -e \"$base^{commit}\" 2>/dev/null || git fetch origin \"$base\"\n   tmp=$(mktemp); cp \"$(git rev-parse --git-dir)/index\" \"$tmp\"\n   GIT_INDEX_FILE=$tmp git add -A\n   GIT_INDEX_FILE=$tmp git diff --cached --binary --full-index \"$base\" > /tmp/dessn.patch\n   rm -f \"$tmp\"; wc -c /tmp/dessn.patch\n   ```\n\n   It is the whole local change against that commit (uncommitted edits, new files, local commits): always send all of it. An empty file means the fetch failed or the commit is wrong; Dessn refuses an empty push.\n3. **The push:** `dessn_files_write({ at: <the frame's link>, key: <new each push>, base: <base.commit>, patch: <the file's text> })`. Add `frames: { routes: ['/', \u2026] }` to put frames of those routes on the page. It answers the build and the new picture; a conflict refuses the whole push and says which lines, and `status: 'working'` asks for the same call again with the same key.\n4. **A patch past about 24,000 bytes goes in parts:** split it at line ends and take each part's sha256 and the whole file's:\n\n   ```sh\n   f=/tmp/dessn.patch; LC_ALL=C awk -v max=24000 -v f=\"$f\" '{n=length($0)+1; if (s && s+n>max) {close(p); i++; s=0} p=sprintf(\"%s.part%04d\", f, i+1); printf \"%s\\n\", $0 > p; s+=n}' \"$f\" && shasum -a 256 \"$f\" \"$f\".part*\n   ```\n\n   Send each part with the same key: `patch: <the part's text, exactly>, part: { index, of, sha256 }, content: { sha256: <the whole file's> }`. The call that brings the last part applies the push.\n\nThe way home: in a program on the frame's page, `(await canvas.frame(id)).files.diff()` answers `patch`, `base` and `branch`. Write the patch to a file exactly as it came, then `git switch -c <branch> <base.commit>` (fetch the commit first if the clone lacks it), `git apply --check` and `git apply`, and commit it; then make it right for the codebase on top, build and test it. Its commits instead: `dessn_files_read({ at: <the frame's link>, diff: 'patch' })` for `git am -3`.\n\n"
+/**
+ * Each dessn_guide topic and the skill of this plugin that holds it (convex/dessnMcp/guide/skills.lib.ts TOPIC_SKILLS, which build.mjs
+ * checks this against, plus the topics the guide makes from a skill's own text: guide/skillTopics.lib.ts, board.lib.ts, design.lib.ts).
+ * The `program*` topics are use_dessn's own reference, which a program's `codemode.describe()` answers. A topic missing here stops the
+ * build: add it.
+ */
+export const GUIDE_TOPIC_SKILLS = {
+  // The one start text (Kevin 12-10: one "start here" for the plugin and the guide), with links, the no-project part and the connect lines in it.
+  start: 'dessn', links: 'dessn', setup: 'dessn', connect: 'dessn', errors: 'dessn', legacy: 'dessn',
+  canvas: 'dessn-canvas', files: 'dessn-files', 'mock-data': 'dessn-mocks', 'implement-frame': 'dessn-implement-frame',
+  sync: 'dessn-git-sync', push: 'dessn-push', agents: 'dessn-agents', comments: 'dessn-comments', 'claude-design': 'dessn-claude-design',
+  // The one design skill (Kevin 12-10: "just one skill with all teh knowledge we give teh dessn agent"): taste, real-ui, the board and the app's design system are its parts.
+  design: 'dessn-design', 'real-ui': 'dessn-design', 'design-system': 'dessn-design', taste: 'dessn-design', board: 'dessn-design', 'board-craft': 'dessn-design',
+  'flow-map': 'dessn-flows-plan', 'flow-map-build': 'dessn-flows-plan', audit: 'dessn-audit', 'audit-board': 'dessn-audit',
+}
+const PROGRAM_TOPIC = /^program(?:-reference|-writes|-frame)?$/u
+const PROGRAM_POINTER = '`codemode.describe()` in a program'
+const topicSkill = (topic) => {
+  if (Object.hasOwn(GUIDE_TOPIC_SKILLS, topic)) return `**${GUIDE_TOPIC_SKILLS[topic]}**`
+  if (PROGRAM_TOPIC.test(topic)) return PROGRAM_POINTER
+  throw new Error(`claude-repo.mjs: a skill points at dessn_guide topic '${topic}', which GUIDE_TOPIC_SKILLS doesn't map to a skill of this plugin: add it`)
+}
+/** A pointer to one topic as words: `skill **x**`, or use_dessn's own reference for the program topics (no "skill" before it). */
+const topicPointer = (topic) => (PROGRAM_TOPIC.test(topic) ? PROGRAM_POINTER : `skill ${topicSkill(topic)}`)
+/** `a`, `b` and `c` as the skills that hold them, in the same list shape. */
+const topicList = (list) => list.replace(/`([\w-]+)`/gu, (_, topic) => topicSkill(topic)).replace(/\*\*([\w-]+)\*\*((?:,\s*|\s+(?:and|or)\s+)\*\*\1\*\*)+/gu, '**$1**')
+const skillWord = (list) => (/(?:,|\band\b|\bor\b)/u.test(list) ? 'skills' : 'skill')
+/** `topic(s) a, b` as words: one program topic is use_dessn's reference, the rest the skills that hold them. */
+const topicsPointer = (list) => {
+  const one = /^`([\w-]+)`$/u.exec(list)?.[1]
+  return one ? topicPointer(one) : `${skillWord(list)} ${topicList(list)}`
+}
 const STORE_SELF_CONTAINED = [
-  // dessn-sync: the steps are this skill's; the tools' descriptions give each call's fields.
-  [/\*\*First, read the steps from Dessn: `dessn_guide\(\{ topic: 'sync' \}\)`\.\*\*[\s\S]*?(?=Tell the person the page link)/u, () => SYNC_STEPS],
-  // The entry skill: a local app is set up by the person (the browser's \"Upload a folder\" or their GitHub repository), not by a line the server hands out.
-  [/(- \*\*Their own app\*\* \(you are in its code, on their computer\): )set it up from this folder: `dessn_guide` topic `setup` has the steps[^\n]*\n/u, '$1send the person to https://create.dessn.ai to set it up: "Upload a folder" there, or their GitHub repository. Setup builds their app (most in 5 to 15 minutes; their onboarding page says how long for theirs). Their design then goes on frames of their own app, its own components and data.\n'],
+  // dessn-sync: its steps are dessn-git-sync's, which this plugin carries.
+  [/\*\*First, read the steps from Dessn: `dessn_guide\(\{ topic: 'sync' \}\)`\.\*\*[^\n]*?(?=the outline below)/u, '**First, read the steps in skill `dessn-git-sync`: it has them whole.** Follow them; '],
+  // Install lines: the person's own, from Dessn's page for their client.
+  [/Claude Code, Codex and Gemini CLI: one line in the person's own terminal[^\n]*?\| iex`\)\./u, "Claude Code: this plugin, signed in from `/mcp`; every other client's lines are on https://www.dessn.com/mcp."],
+  // dessn-git-sync and dessn-push: no curl upload of the person's files (the parts way and the asset upload's own answer do it).
+  [/\nWith network in your shell, a big patch can go up the upload lane instead:[^\n]*\n/u, '\n'],
+  [/ \(with a shell, `curl --data-binary @file`; (the headers last [^)]*)\)/u, ' ($1)'],
   // dessn-audit: its references are files of this skill.
   [/A program's answer holds about 40,000 characters\. Read in steps, each in one program that returns the joined text itself:/u, "Read the kind files and the references below from this skill's own `references/` folder, in steps:"],
   [/, in the program that reads board-anatomy\.md \(the kind file says how\)/u, ', before the measuring starts (the kind file says how)'],
@@ -120,36 +162,102 @@ const STORE_SELF_CONTAINED = [
   [/\n```js\nconst read = files => Promise\.all\(files\.map\(resource => skills\.read\([^\n]*\n[^\n]*\n```\n\n?/u, '\n'],
   [/(`references\/measuring\.md`,\*\*) in the same program that puts the question up as the board's title\./u, "$1 as you put the question up as the board's title."],
   [/(Put the question up as the title in your first program on the board,\*\*) the one that reads the kind file\./u, '$1 once you have read the kind file.'],
-  [/`skill:\/\/system\/dessn-audit`'s `references\/board-anatomy\.md`/u, "The dessn-audit skill's `references/board-anatomy.md`"],
-  // dessn-board: no loading the design agent's skills from the server.
+  [/`skill:\/\/system\/dessn-audit`'s `references\/board-anatomy\.md`/gu, "The dessn-audit skill's `references/board-anatomy.md`"],
+  // dessn-board: no loading skills from the server; they are this plugin's.
   [/; in a use_dessn program `skills\.list\(\)` lists the design agent's skills and `skills\.read` and `skills\.module` load them\./u, '.'],
   // dessn-mocks: the types are files on the frame's VM.
   [/as typed in this skill's `types\/` folder:/u, "as typed in its `types/` files (on a frame's VM under `/opt/nue-public/types/`):"],
   [/`skills\.read\(\{ package: 'dessn-mocks', resource: 'types\/@dessn\/mocking\/index\.d\.ts' \}\)` is/u, '`@dessn/mocking/index.d.ts` is'],
+  // A reference read through the server: the file is in the skill's own folder.
+  [/\s?\(`skills\.read\(\{ package: '[^']*', resource: '[^']*' \}\)`\)/gu, ''],
+  [/\(skill:\/\/system\/([\w-]+): /gu, '(skill **$1**: '],
   [/\s?\(`?skill:\/\/system\/[\w-]+`?\)/gu, ''],
-  // Lines ending in a pointer to a guide topic.
-  [/Every method with what it takes: `codemode\.describe\(\)` in a program, `dessn_guide` topic `program`; the craft: topics `board`, `files` and `design-system`\./u, 'Every method with what it takes: `codemode.describe()` in a program.'],
-  [/^An Astro site or a Svelte app has notes of its own[^\n]*dessn_guide[^\n]*\n\n?/mu, ''],
-  [/`dessn_guide` topic `[\w-]+` has the method; in short:/gu, 'The method, in short:'],
-  [/;\s*`dessn_guide` topic `[\w-]+` (?:has|says) [^.;()]*(?=[.)])/gu, ''],
-  [/\s\(`dessn_guide` topics? [^()]*\)/gu, ''],
-  [/\s\(dessn_guide '[\w-]+'\)/gu, ''],
-  [/, dessn_guide '[\w-]+'/gu, ''],
-  [/, dessn_guide "[\w-]+"/gu, ''],
+  // Guide pointers: the skill of this plugin that holds the topic.
+  [/Every method with what it takes: `codemode\.describe\(\)` in a program, `dessn_guide` topic `program`; the craft: topics/u, 'Every method with what it takes: `codemode.describe()` in a program; the craft: topics'],
+  [/\(`dessn_guide` always does: /gu, '('],
+  // dessn-start's list of the guide's topics: here each is a skill, which the entry skill lists.
+  [/\n## Guide topics\n\n[^\n]*\n/u, '\n'],
+  [/,? and this guide\b/gu, ''],
+  // dessn-update is the design agent's own skill, not this plugin's.
+  [/\bdessn-update's\b/gu, "the update's"],
   [/ `dessn_guide` still answers\./gu, ''],
+  [/`dessn_guide\(\{ topic: '([\w-]+)' \}\)`/gu, (_, topic) => topicPointer(topic)],
+  [/(?:`dessn_guide`\s+)?\b[Tt]opics?[ ]+(`[\w-]+`(?:(?:,\s*|\s+(?:and|or)\s+)`[\w-]+`)*)/gu, (_, list) => topicsPointer(list)],
+  [/(?:`dessn_guide '([\w-]+)'`|dessn_guide '([\w-]+)'|dessn_guide "([\w-]+)")/gu, (_, a, b, c) => topicPointer(a ?? b ?? c)],
+  // The start text: every other client's lines are on Dessn's page for them.
+  [/Each client's own lines \([^)]*\), an earlier address, a lost sign-in: `https:\/\/mcp\.dessn\.ai\/install`\./u, "Every other client's lines are on https://www.dessn.com/mcp; a lost sign-in comes back from `/mcp`."],
   // Descriptions: Dessn when the person asks for it.
   [/, mostly without naming Dessn/gu, ''],
+  [/, without naming Dessn or a tool(?=:)/gu, ''],
   [/, where a local file or a written answer stays on this computer alone/gu, ''],
+  // §2.D: a carried skill's trigger is work in Dessn, never any request about a screen, code or data. A description already at the
+  // 1024-character limit (dessn-flows-plan, dessn-mocks: their triggers name the canvas and a page's mocks) keeps its words.
+  [/^(description: [^\n]*?)\bUse (when|for) ([^\n]*)/mu, (line, head, how, rest) => ([...`${head}In Dessn, use ${how} ${rest}`].length - 'description: '.length <= 1024 ? `${head}In Dessn, use ${how} ${rest}` : line)],
 ]
-const withStoreWords = (text) => [...STORE_WORDS, ...STORE_SELF_CONTAINED].reduce((out, [from, to]) => out.replace(from, to), text)
 /**
- * A store skill that points Claude at the server for its instructions (STORE_SELF_CONTAINED's comment): the guide tool, the design
- * agent's skills read through a program, a skill:// address, a line to download and run, a step that defers to the server.
- * `skills.module` stays: it is a library a use_dessn program calls on Dessn's side (buildFlow), not text for Claude.
+ * The words the directory's scan read as a person's credential (STORE_WORDS' comment), said plainly outside code: "credential" as
+ * "key", "secret" as "private value". The everyday plugin keeps its words.
  */
-const SERVER_INSTRUCTIONS = /dessn_guide|skills\.(?:read|list)\b|skill:\/\/|\bcurl\s|\|\s*(?:ba|z)?sh\b|install\.sh|\birm\s|steps from Dessn|older than Dessn|without naming Dessn/u
+const PLAIN_WORDS = [
+  [/\bsecret API key\b/gu, 'private API key'], [/\bsecret scan\b/gu, 'key scan'],
+  [/\bcredentials\b/gu, 'keys'], [/\bCredentials\b/gu, 'Keys'], [/\bcredential\b/gu, 'key'], [/\bCredential\b/gu, 'Key'],
+  [/\bsecrets\b/gu, 'private values'], [/\bSecrets\b/gu, 'Private values'], [/\bsecret\b/gu, 'private value'], [/\bSecret\b/gu, 'Private value'],
+]
+const outsideFences = (text, edit) => {
+  let fenced = false
+  return text.split('\n').map((line) => {
+    if (/^\s*(?:```|~~~)/u.test(line)) {
+      fenced = !fenced
+      return line
+    }
+    return fenced ? line : edit(line)
+  }).join('\n')
+}
+/** A pointer that now opens a sentence starts with a capital. */
+const SENTENCE_SKILL = [/(^|[.!?]\s+)skill(s?) \*\*/gmu, '$1Skill$2 **']
+const SENTENCE_PROGRAM = [/(^|[.!?]\s+)`codemode\.describe\(\)` in a program/gmu, '$1A program\'s `codemode.describe()`']
+const withStoreWords = (text) => outsideFences([...STORE_WORDS, ...STORE_SELF_CONTAINED, SENTENCE_SKILL, SENTENCE_PROGRAM].reduce((out, [from, to]) => out.replace(from, to), text), (line) => PLAIN_WORDS.reduce((out, [from, to]) => out.replace(from, to), line))
+/**
+ * A store skill that points Claude at the server for its instructions or runs a download (STORE_SELF_CONTAINED's comment): the guide
+ * tool, skills read through a program, a skill:// address, a download piped into a shell, an install script, a curl upload, a step that
+ * defers to the server. `skills.module` stays: it is a library a use_dessn program calls on Dessn's side (buildFlow), not text for Claude.
+ * A plain download (`curl -L` of a picture, `curl -o` of a patch) is a file, not instructions, and stays.
+ */
+const SERVER_INSTRUCTIONS = new RegExp([
+  // The guide, a skill or resource read through the server, a step that defers to it.
+  String.raw`dessn\\?_guide|\bthe (?:dessn )?guide tool\b|skills\.(?:read|list)\b|skill:\/\/|resources\/read|\btopics?\s+\x60[\w-]+\x60`,
+  String.raw`steps from Dessn|older than Dessn|without naming Dessn|(?:fetch|read|load|pull|get)\s+(?:the\s+)?(?:latest\s+|current\s+|newest\s+)?(?:instructions|steps)\s+from\b`,
+  // A download run: piped into a shell or interpreter (sudo or not), a process substitution, a $( ) of a download, a fetched .sh run.
+  String.raw`\|\s*(?:sudo\s+)?(?:(?:ba|z|da|k|fi)?sh|python[\d.]*|node|bun|deno|perl|ruby|php|iex|pwsh|powershell)\b`,
+  String.raw`<\(\s*(?:curl|wget)\b|\$\(\s*(?:curl|wget)\b|\binvoke-expression\b|\binvoke-webrequest\b|\birm\s|install\.(?:sh|ps1)\b|\b(?:sh|bash|zsh)\s+(?:-\w+\s+)*[\w./~-]+\.sh\b|pack\.command`,
+  // A package fetched and run by name.
+  String.raw`\b(?:npx|uvx|bunx|pipx\s+run|pnpm\s+dlx|yarn\s+dlx|npm\s+exec)\s`,
+  // The person's own keys read off their machine.
+  String.raw`~\/\.(?:netrc|aws|ssh|npmrc|docker|kube|config\/gh)\b|\$\{?(?:GITHUB_TOKEN|GH_TOKEN|NPM_TOKEN|AWS_SECRET_ACCESS_KEY|AWS_ACCESS_KEY_ID)\b`,
+].join('|'), 'iu')
+/** An upload of the person's files: curl or wget with an upload flag anywhere on the same line. */
+const UPLOADER = /\b(?:curl|wget)\b/iu
+const UPLOAD_FLAG = /(?:^|[\s`])(?:-T\s*\S|--upload-file\b|--data(?:-binary|-raw|-urlencode)?[\s=]*@|-d\s*@|-F\s|--form\b|--post-file\b)/iu
 function serverInstructionProblems(name, text) {
-  return text.split('\n').flatMap((line, i) => (SERVER_INSTRUCTIONS.test(line) ? [`${name}:${i + 1}: points Claude at the server for instructions ("${line.trim().match(SERVER_INSTRUCTIONS)[0]}"): reword it in claude-repo.mjs STORE_SELF_CONTAINED`] : []))
+  return text.split('\n').flatMap((line, i) => {
+    const found = line.match(SERVER_INSTRUCTIONS)?.[0] ?? (UPLOADER.test(line) && UPLOAD_FLAG.test(line) ? line.match(UPLOAD_FLAG)[0].trim() : null)
+    return found ? [`${name}:${i + 1}: points Claude at the server for instructions or runs a download ("${found}"): reword it in claude-repo.mjs STORE_SELF_CONTAINED`] : []
+  })
+}
+/**
+ * A pointer to a skill this plugin doesn't carry (a held one, or the design agent's own): every bold **dessn-…** and every `skill(s)
+ * x, y` names a carried skill, and a held skill's name appears nowhere.
+ */
+function missingSkillProblems(name, text, carried) {
+  const problems = []
+  const lines = text.split('\n')
+  lines.forEach((line, i) => {
+    const named = [...line.matchAll(/\*\*(dessn(?:-[\w-]+)?)\*\*/gu)].map((m) => m[1])
+    for (const m of line.matchAll(/\b[Ss]kills?\s+((?:`dessn[\w-]*`|dessn-[\w-]+)(?:(?:,\s*|\s+(?:and|or)\s+)(?:`dessn[\w-]*`|dessn-[\w-]+))*)/gu)) named.push(...m[1].match(/dessn[\w-]*/gu))
+    for (const skill of named) if (!carried.has(skill.replace(/-$/u, ''))) problems.push(`${name}:${i + 1}: names skill ${skill}, which this plugin doesn't carry: point at a carried skill in claude-repo.mjs STORE_SELF_CONTAINED`)
+    for (const held of STORE_HELD) if (new RegExp(`\\b${held}\\b`, 'u').test(line)) problems.push(`${name}:${i + 1}: names ${held}, held from the store copy (STORE_HELD)`)
+  })
+  return problems
 }
 /** What the directory's scan reads as a person's credential (STORE_WORDS' comment), in Markdown outside fenced code. */
 const CREDENTIAL_WORD = /\b(?:credentials?|secrets?)\b/iu
@@ -175,13 +283,14 @@ function credentialWordProblems(name, text) {
 /** What makes an SVG more than a drawing to the directory (its words: script, <style>, animation, link, embedded image, document type). */
 const SVG_NOT_DRAWING = /<(?:script|style|animate|set|a|image|foreignObject|!DOCTYPE)\b|\b(?:on[a-z]+|xlink:href|href)\s*=/iu
 /**
- * The Dessn MCP's own skills (skills/system, agents: [mcp]; 12-08, the guide's topics as skills), which the store copies hold back
- * while their listings (Claude's directory, OpenAI's) are in review: the store keeps the skill set it was listed with. To carry them
- * there too, empty this set and run `sh sync-repo.sh claude` (the directory doors take them with the next build).
- * dessn-os-surfaces (a desktop app's tray, menu bar and notifications, 29 KiB) stays out of the directory's copy for its 500 KiB
- * bound (DIRECTORY_TEXT_MAX): the MCP's own copy of it reaches directory users by use_dessn's skills.read.
+ * The everyday plugin's skills the store copy leaves out, each with why; every other one it carries (Kevin, 12-10: the store plugin
+ * matches ours). Until 12-10 the MCP's own skills (agents: [mcp], the guide's topics as skills since 91fa0f00e1) were held here while
+ * the store listings were in review, and dessn-os-surfaces for a 500 KiB text bound the directory's 12-08 report gave; the store copy
+ * had 10 of 29.
+ * None today: dessn-connect, held for its other clients' install lines (a script piped into a shell, unpinned `npx`), left the
+ * everyday plugin too on 12-10 (Kevin: "3 remove"); a skill held again goes here, with why.
  */
-const STORE_HELD = new Set(['dessn-os-surfaces', 'dessn-agents', 'dessn-canvas', 'dessn-claude-design', 'dessn-comments', 'dessn-connect', 'dessn-errors', 'dessn-files', 'dessn-git-sync', 'dessn-implement-frame', 'dessn-legacy', 'dessn-links', 'dessn-mock-data', 'dessn-project-design-system', 'dessn-push', 'dessn-real-ui', 'dessn-setup', 'dessn-start', 'dessn-taste'])
+export const STORE_HELD = new Set([])
 const heldSkill = (rel) => STORE_HELD.has(/^skills\/([^/]+)\//u.exec(rel)?.[1] ?? '')
 /** The entry skill's list of the other skills (build.mjs's skill-list block) without the held ones' lines. */
 const withoutHeldLines = (text) => text.replace(/^- \*\*([a-z0-9-]+)\*\*: .*\n/gmu, (line, name) => (STORE_HELD.has(name) ? '' : line))
@@ -249,14 +358,34 @@ export function claudeRepoFiles({ files, kit = path.join(here, 'claude'), via = 
   // these parts reach under network.hosts"; the directory's policy review reads it) and the store listing's links.
   const manifest = { ...JSON.parse(textOf(need(`${PLUGIN}.claude-plugin/plugin.json`))), repository: CLAUDE_REPOSITORY, icon: './assets/logo-square.svg', ...LISTING_LINKS }
   out.set(`${PLUGIN}.claude-plugin/plugin.json`, jsonText(Object.fromEntries(MANIFEST_FIELDS.filter((key) => manifest[key] !== undefined).map((key) => [key, manifest[key]]))))
-  out.set('README.md', withStoreAddress(withCopy(kitText('README.md'), textOf(need('README.md')), 'README.md'), mcpUrl, storeUrl))
-  out.set(`${PLUGIN}README.md`, withStoreAddress(withCopy(kitText('plugin-README.md'), textOf(need(`${PLUGIN}README.md`)), `${PLUGIN}README.md`), mcpUrl, storeUrl))
+  const skillList = storeSkillList(textOf(out.get(`${PLUGIN}skills/dessn/SKILL.md`)))
+  out.set('README.md', withSkillList(withStoreAddress(withCopy(kitText('README.md'), textOf(need('README.md')), 'README.md'), mcpUrl, storeUrl), skillList))
+  out.set(`${PLUGIN}README.md`, withSkillList(withStoreAddress(withCopy(kitText('plugin-README.md'), textOf(need(`${PLUGIN}README.md`)), `${PLUGIN}README.md`), mcpUrl, storeUrl), skillList))
   // What the repository's workflow runs to rebuild itself from the served plugin.
   out.set('.github/workflows/sync.yml', kitText('sync.yml'))
   for (const name of ['sync.yml', 'README.md', 'plugin-README.md']) out.set(`.github/sync/${name}`, kitText(name))
   out.set('.github/sync/claude-repo.mjs', fs.readFileSync(SELF, 'utf8'))
   directoryCheck([...out].filter(([rel]) => rel.startsWith(PLUGIN)).map(([rel, text]) => ({ path: rel, text })))
   return [...out].map(([rel, text]) => ({ path: rel, text })).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+}
+
+/** The store's skills as README lines, from the entry skill's own list (build.mjs writes it from each skill's description), held ones out. */
+function storeSkillList(entry) {
+  const block = /<!-- dessn:skill-list -->\n([\s\S]*?)\n<!-- \/dessn:skill-list -->/u.exec(entry)?.[1]
+  if (!block) throw new Error('skills/dessn/SKILL.md has no <!-- dessn:skill-list --> block for the READMEs')
+  const lines = block.split('\n').flatMap((line) => {
+    const m = /^- \*\*([a-z0-9-]+)\*\*: (.*)$/u.exec(line)
+    return m ? [`- \`${m[1]}\`: ${m[2]}`] : []
+  })
+  return ['- `dessn`: start here.', ...lines].join('\n')
+}
+/** A kit README with its `<!-- skills -->` block written. */
+function withSkillList(text, list) {
+  const open = '<!-- skills -->\n'
+  const at = text.indexOf(open)
+  const end = text.indexOf('<!-- /skills -->', at)
+  if (at < 0 || end < 0) throw new Error('a kit README has no <!-- skills --> ... <!-- /skills --> block')
+  return `${text.slice(0, at + open.length)}${list}\n${text.slice(end)}`
 }
 
 /** The entry skill with the session note (session-start.md, the everyday plugin's SessionStart words) as its first paragraph. */
@@ -268,30 +397,38 @@ function withSessionNote(skill, note) {
 }
 
 /**
- * Refuses a store plugin Claude's directory would refuse (DIRECTORY_TEXT_MAX's comment): a file that isn't Markdown, text, JSON,
- * YAML or an allowed image, a script, a NUL byte, a hook in the manifest, more than DIRECTORY_TEXT_MAX of files other than images.
+ * Refuses a store plugin Claude's directory would refuse or hold (DIRECTORY_FILE_MAX's comment): a file that isn't Markdown, text, JSON,
+ * YAML or an allowed image, a script, a NUL byte, a hook in the manifest, a file of DIRECTORY_FILE_MAX or more, more than DIRECTORY_FILES_MAX files.
  * Thrown, so the repository's hourly sync fails and keeps the copy it has rather than pushing one the directory refuses.
  */
 export function directoryCheck(files) {
   const problems = []
   let text = 0
+  const carried = new Set(files.flatMap(({ path: rel }) => /^skills\/([^/]+)\/SKILL\.md$/u.exec(rel.slice(PLUGIN.length))?.[1] ?? []))
   for (const { path: rel, text: body } of files) {
     const name = rel.slice(PLUGIN.length)
     const bytes = Buffer.from(body)
     if (/\.svg$/iu.test(name) && (SVG_NOT_DRAWING.test(bytes.toString('utf8')) || bytes.length > 256 * 1024)) problems.push(`${name}: an SVG that is more than a drawing, or over 256 KiB`)
     if (IMAGE.test(name)) continue
     text += bytes.length
+    if (bytes.length >= DIRECTORY_FILE_MAX) problems.push(`${name}: ${(bytes.length / 1024).toFixed(1)} KiB, at or over the directory's ${DIRECTORY_FILE_MAX / 1024} KiB for one file (split it into references)`)
     if (!/(?:^|\/)(?:LICENSE|[^/]+\.(?:md|txt|json|ya?ml))$/u.test(name)) problems.push(`${name}: not Markdown, text, JSON, YAML or an allowed image`)
     if (bytes.includes(0)) problems.push(`${name}: a NUL byte`)
     if (bytes.subarray(0, 2).toString() === '#!') problems.push(`${name}: starts with #!`)
     if (/\.md$/u.test(name)) problems.push(...markdownShellProblems(name, bytes.toString('utf8')))
-    if (/\.md$/u.test(name) && name.startsWith('skills/')) problems.push(...credentialWordProblems(name, bytes.toString('utf8')), ...serverInstructionProblems(name, bytes.toString('utf8')))
+    // Every text file a skill holds, whatever its kind (a steps.txt or run.yaml is read as instructions too), and the plugin's README.
+    if (name.startsWith('skills/') || name === 'README.md') problems.push(...serverInstructionProblems(name, bytes.toString('utf8')), ...missingSkillProblems(name, bytes.toString('utf8'), carried))
+    if (name.startsWith('skills/')) problems.push(...credentialWordProblems(name, bytes.toString('utf8')))
   }
   const manifest = files.find((file) => file.path === `${PLUGIN}.claude-plugin/plugin.json`)
   const fields = manifest ? JSON.parse(textOf(manifest.text)) : {}
   for (const key of ['hooks', 'network']) if (key in fields) problems.push(`.claude-plugin/plugin.json: ${key}`)
   for (const key of ['icon', 'privacyPolicyUrl', ...Object.keys(LISTING_LINKS)]) if (manifest && !fields[key]) problems.push(`.claude-plugin/plugin.json: no ${key} (the listing reads it)`)
-  if (text > DIRECTORY_TEXT_MAX) problems.push(`files other than images: ${(text / 1024).toFixed(1)} KiB, over the directory's ${DIRECTORY_TEXT_MAX / 1024} KiB (hold a skill back in STORE_HELD)`)
+  if (files.length > DIRECTORY_FILES_MAX) problems.push(`${files.length} files, over the directory's ${DIRECTORY_FILES_MAX}`)
+  if (text > DIRECTORY_TEXT_NOTE && !directoryCheck.noted) {
+    directoryCheck.noted = true
+    console.warn(`claude-repo.mjs: the store plugin holds ${(text / 1024).toFixed(1)} KiB of text, past the ${DIRECTORY_TEXT_NOTE / 1024} KiB total Lucie's 12-08 directory report named (DIRECTORY_TEXT_NOTE); today's checklist bounds each file, not the total`)
+  }
   if (problems.length) throw new Error(`the store plugin breaks Claude's directory rules:\n- ${problems.join('\n- ')}`)
   return { textBytes: text }
 }

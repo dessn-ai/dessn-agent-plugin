@@ -1,8 +1,3 @@
----
-name: dessn-board
-description: Lay out Dessn canvas pages a person can read without the chat, by the board and state rules Dessn's own design agent works by - what goes on a page and where, a page's states and variants side by side, titles, section heads, captions and notes, frames fitted to their content, and a look at the whole page before it is done. Use for "put every surface of our app on a page", "show this screen's states" (the ones its code has), "lay out these options", "tidy / arrange this board", "label these frames", "make the frames fit", and with dessn-flows-plan for a flow ("map our sign-up flow") and dessn-audit for an audit. It places and labels frames; what a screen or a state should look like or do, a state its code does not show yet included, is designed with dessn-design first.
----
-
 # Boards on Dessn
 
 Dessn's own design agent lays out every page by these rules; they are its words, the same text its prompt reads. In a program these are the same `canvas.*` calls, `pageId` left out meaning the program's page, and `layoutWarnings` come in its answer. A flow board is skill **dessn-flows-plan** (a plan you write as data, laid out by `buildFlow`), an audit **dessn-audit**, a page of the design system **dessn-design-system**.
