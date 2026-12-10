@@ -275,5 +275,6 @@ The parts a job needs, each in this skill's `references/`:
 - `references/design-system.md`: the app's own parts for a job (`project.designSystem`: its components with file, line, props and uses, its tokens by role, its patterns), and a page that shows the design system.
 - `references/taste.md`: a new design or a bold change, where the app's design system decides little: a brief, a group at a time, directions side by side, a look at each picture.
 - `references/astro-svelte.md`: an Astro site or a Svelte app.
+- `references/config-and-keys.md`: `dessn.config.*` and `.env*` in a frame (what a write of one restarts, and what its answer says), and where a key goes: a browser key in `dessn.config.ts` `env`, never in the app's code, and a server private value never in a frame.
 
 Where the sample data lives and what a change to it reaches: skill **dessn-mocks**, the one Dessn's design agent reads.

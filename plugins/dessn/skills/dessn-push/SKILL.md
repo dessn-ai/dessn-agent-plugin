@@ -7,7 +7,7 @@ description: Hand an ask to Dessn's own design agent, only when the person asks 
 
 **Not the usual way: only when the person asks for it.** Most asks you do yourself in one `use_dessn` program (below): seconds, not a 3-10 minute run on the person's account. Hand an ask to Dessn's design agent only when the person asks for that agent by name, or wants a change this connection can't write.
 
-Pushing a local checkout or commit onto a frame is not this topic: it is `dessn_files_write` with `patch` (`git diff` against `at.upstream.commit`), skill **dessn-files** and skill dessn-sync.
+Pushing a local checkout or commit onto a frame is not this topic: it is `dessn_files_write` with `patch` (`git diff` against `at.upstream.commit`), skill **dessn-design** and skill dessn-sync.
 
 Dessn's design agent is another agent the person can ask for by name: given their ask, it changes the code of frames on a canvas. Every other ask is yours to do in programs (below). It builds from the project's own Library surfaces and components, in isolated copies of the user's repository; it never touches your local files.
 
@@ -28,7 +28,7 @@ async () => {
 }
 ```
 
-When the person asks for Dessn's design agent, `dessn_design_send` hands it the ask, a tool of its own (it runs 3-10 minutes as the person, so it is their call, never a program's); a program follows its runs with `canvas.designStatus({ runIds })` and `canvas.agentMessages({ id })`. Skill **dessn-files** has a frame's code in full.
+When the person asks for Dessn's design agent, `dessn_design_send` hands it the ask, a tool of its own (it runs 3-10 minutes as the person, so it is their call, never a program's); a program follows its runs with `canvas.designStatus({ runIds })` and `canvas.agentMessages({ id })`. Skill **dessn-design** has a frame's code in full.
 
 ## Before you send
 
@@ -72,7 +72,7 @@ When the person asks for Dessn's design agent, `dessn_design_send` hands it the 
 
 ## Following the run
 
-- `thread` may also be a page or frame link, or any conversation you can open: the agents that worked there, anyone's (skill **dessn-agents**).
+- `thread` may also be a page or frame link, or any conversation you can open: the agents that worked there, anyone's (skill **dessn**).
 - While it works: `recent`, its last steps in plain words (the frame it copied, the files it read and wrote, its browser checks; each step shows once it ends), `doing` where a step is running, and `frames` as they are made.
 - Statuses: `queued` (waiting its turn; `queuedAhead` turns ahead), `working`, `done`, `failed`, `stopped` (someone stopped it in Dessn), `stalled` (its agent answers and nothing has moved for 10 minutes: open the conversation). A long build or tool call is `working`, with `waitingOn`. `asOf`: its agent did not answer this read, so the status is as last heard then: call again.
 - A run that ended without its answer (`failed`, `stopped`, `stalled`) says what it got done: `gotDone`, `frames` and `recent`. A follow-up to `threadUrl` carries on from there.

@@ -28,15 +28,10 @@ The skills, each holding its whole method (a skill's references are files in its
 
 <!-- skills -->
 - `dessn`: start here.
-- `dessn-agents`: What Dessn's agents did on a frame or a page - the runs, who asked, what each changed, and their messages, read in one program.
 - `dessn-audit`: Design audits and proposed design-system changes on the canvas, with the product's real pages as evidence - a new colour, grey or colour token across pages, dark mode or theming, type scale, spacing and layout rhythm, component consistency (buttons, inputs, cards), contrast and accessibility, or a general review of polish across pages and window sizes.
-- `dessn-canvas`: Read and picture a Dessn canvas - a page's frames, notes, arrows and comments read in one use_dessn program, a frame's or the whole board's picture, a frame's states and steps, and screen recordings of a frame.
 - `dessn-claude-design`: Bring a Claude Design export into Dessn - its files onto a page as frames people open, beside the app's real screens.
-- `dessn-cloud-code`: Work with the app's code in Dessn's cloud when there is no local checkout.
-- `dessn-comments`: Design comments on a Dessn page - read the open threads, make each change, look, reply as the person's agent and resolve only what is verified, in one program.
 - `dessn-design`: Design on the person's Dessn canvas, the way Dessn's own design agent does, with all it knows - its guidance, its board rules, a new look, the app's own parts.
 - `dessn-design-system`: The product's own design system as a reference page - colours as the theme groups them, type, spacing and radius, key components, icons, with real values.
-- `dessn-files`: A Dessn frame's code - read, search and edit it in a use_dessn program (f.files, f.bash, f.git, f.nue), its changes against the repository as git status, a patch, commits or a bundle, a local patch pushed into a frame, routes as frames, config and keys, and a live site's URL as a frame.
 - `dessn-flows-plan`: Mapping a user flow or journey on the canvas as a flow board, laid out by the library's buildFlow in one call from a plan you write as data (the steps by lane, how each is reached, the arrows) - the steps in order under the page's heading, numbered and captioned, with arrows, notes and where people may get stuck.
 - `dessn-git-sync`: Sync a local clone of the app with Dessn both ways, step by step - push the working tree to a copy of a frame as one patch against the shared commit, put its routes on a board, and bring a frame's change home as a git patch, commits or a bundle.
 - `dessn-history`: A frame's version history - what each past agent turn asked for and changed, comparing the frame with an earlier version, restoring an earlier version, and undoing a restore.

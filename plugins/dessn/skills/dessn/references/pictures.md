@@ -1,58 +1,6 @@
----
-name: dessn-canvas
-description: Read and picture a Dessn canvas - a page's frames, notes, arrows and comments read in one use_dessn program, a frame's or the whole board's picture, a frame's states and steps, and screen recordings of a frame. In Dessn, use when the person asks what is on a page, to see a frame or a board, to picture every frame, or to record a flow.
----
+# Pictures, steps and films of a frame
 
-# Read and picture a canvas
-
-## The program way
-
-Below, reads are one program on a page: many reads, one answer, each picture beside it. A project link or no link: `dessn_projects_search`.
-
-Reading is one `use_dessn` program on a page: many reads, one answer, and each picture comes back beside it.
-
-```js
-async () => {
-  const [frames, comments, screens] = await Promise.all([canvas.frames({}), canvas.comments({ status: 'open' }), project.surfaces({ query: 'settings' })])
-  const live = await canvas.screenshot({ frameId: frames[0].id, route: screens[0]?.route })
-  const board = await canvas.viewBoard({})
-  return { frames: frames.map(f => ({ id: f.id, title: f.title })), open: comments.threads.length, live: live.url, issues: board.issues }
-}
-```
-
-`canvas.get({ target })`, `canvas.screenshot({ frameId | target, … })` and `project.surfaces({ query })` take the fields below. `canvas.recentActivity()` says what was made and deleted lately; `project.routes({ frameId })` the app's routes from a frame's code.
-
-## Find it
-
-With no link yet there is no page to run a program on, so these are tool calls:
-
-- `dessn_projects_search` with no query: who this connection acts as (`you.name`), the permissions it holds (`scopes`) and the user's projects, each with its team, `link`, `pageCount` and `libraryReady` (a saved Library version exists: frames of the app are made from it). With `query` (words, at most 256 characters): projects whose name, repository or team match every word, and pages whose titles match, under their project ("acme checkout" finds the Checkout page of an Acme project). 10 a call (`limit` up to 25): pass `nextCursor` back with the same query until it is null.
-
-## `canvas.get({ target })`: what a link answers
-
-Any Dessn link, on any host: `https://create.dessn.ai/w/<team>/<project>`, `/w/<team>/<project>/<page>[?frameId=… or ?frames=…,…]`, `/w/<team>/<project>/rooms/<roomId>`, `/w/share/<pageId>/<frameId>`, `/p/<team>/<slug>` (skill **dessn**).
-
-- **No target**: your projects (`kind: 'projects'`), and `nextCall` opens the first.
-- **A project link**: its pages, most recent first (`updatedAt`), 100 at a time (`next` as `cursor`, with the same target); `q` keeps the titles with every word.
-- **A page link**: its board. Paged: `limit` (default 100, at most 300); pass `next` back as `cursor` with the same target.
-- **A frame link** (`?frameId=`, `/w/share/`, `/p/`, a comment link): what you need to act on the frame: the frame (id, title, route, size, bounds, link, kind, its `copy` state, comment counts), `build` (`state`: `built`, `building`, `failed` or `none`; its `id`, `version` and `commit`; a pinned or owed frame's `note`), `picture` (`has`, the `build` it is of, `current` when that is the build it shows), the page (title, permission, frame count), the project and your own `changes` to it; `more` names what the rest adds. `include` asks for it, a list of parts or `'all'`, each read only when asked:
-  - `history`: its versions, newest first, to restore one (skill **dessn-files**, Undo); `historyBefore` reads older ones.
-  - `screens`: its app's screens, each with its route: `canvas.screenshot { route, viewport }` pictures any of them at any size (`project.surfaces` pages them all).
-  - `routes`: the route table of its running app (asleep: how to read it). `roles`: `viewer` (the persona its route picks, or the default), `about` (the preview's roles are mock files of the frame: the persona switch, the session row, and generated mocks that open each access check for every persona; the app's real rules are its own code), `find` (the calls that read both), and its route's mocks; skill **dessn-mocks**.
-  - `files`: `entryFiles`, the source files its picture renders, to read with `f.files.read` with no list first (`code.entryNote` when they are not known yet), `code.designSystem` (the `project.designSystem` call that names the app's own part for a job, when its components are indexed), `upstream` (the commit a local clone shares with it) and how its changes come home as git.
-  - `comments`: up to 10 comment threads previewed (`canvas.comments({ nodeId })` reads one whole). `outline`: what its picture shows (headings, buttons, links, fields), each with an `element` to pin a comment to.
-  - `open` (Dessn staff for now): `{ url, route, expiresAt, note }`, a URL that opens the frame's saved build with no sign-in for 15 minutes, for a recorder or a headless browser on any machine. It answers a redirect that sets a cookie, so follow it and keep cookies (Playwright does; curl needs `-L` and a cookie jar), and your own query goes on the end (`&state=x`). It shows the saved build, not unsaved edits, and anyone holding it can open the frame until then.
-- A focused frame (a before/after pair the design agent's `focusPair` set) has `view { x, y, w, h }`: the canvas shows only that region of its page, in page px, scaled to fill its box; the page still lays out whole and Play opens it whole. A page's board picture (`canvas.screenshot`) draws the same region.
-- **A link to several frames** (`?frames=a,b,…`): its page's board with just those frames listed, and `selection` (`link`, `frameIds`, `missing`: ids no longer on the page). None of them left answers `not_found` as a deleted frame's link does; one left reads as that frame's link.
-- **A comment link** (`?comment=`): also its thread's messages, fenced.
-- **Reading the same link again**: within 2 minutes of your last whole read, a page or frame whose frames, builds, comments and board have not moved answers `unchanged: { since, version }` and its link, nearly free; later reads are whole (an unmoved page's without the `outline` it had). `fresh: true` reads it all again. Each agent has 12 reads a minute (30 at once), an `unchanged` a fifth of one; past it `rate_limited` says when to retry (`retryAfterMs`).
-- **A legacy prototype link** (`/share/<id>`, `/chat/<id>`): the prototype it names and the calls that read it (skill **dessn**).
-- **A team's own link** (`/w/<team>`, `/w/<team>/settings/…`): the team's projects (`kind: 'team'`), newest first, each with its first pages; `nextCall` opens the first page and `more` goes on. **One of Dessn's own pages** (`/w/connect`, `/w/settings`): your projects (`kind: 'projects'`). A tool that needs a canvas refuses these and names this call.
-- A frame with prototype controls (a staff preview) answers `controls`: its groups, each control's name (`"group.name"`), kind, value now, default, options, min/max/step, stops and switch (a data scenario); a page read lists each frame's values. A frame read says where its controls came from: `controlsSource: "picture"` (its stored picture) or `"turn"` (its picture is older than its last turn, so the turn's own controls calls, and its controls pass's, answer), with `asOf` (epoch ms) and `stale: true` when a declaration was written by hand after them. The values are always the frame's route's.
-
-## `project.surfaces({ query })`: which route shows X
-
-A project's Library screens (its surfaces, from the current saved version), each with id, name, route, link (its Library frame, for `canvas.screenshot`), `shows` (the words its picture shows, headings and actions first, fenced), `via` (the screen whose link or button leads here), size (a phone or tablet screen's) and `hasPicture`. `query`: a description, as long as you like, or a name (`"empty state of the projects list when a user has no projects yet"`, `"pricing toast"`): its words, their stems and common synonyms (no: empty, sign in: login) matched against name and route first, then group and shows, rare words counting most; the best few come first, each with `why` (the words it matched, where, and those it did not); with it, `frames` lists the frames on the project's other boards whose name, route or page match, best first, one per route (`alike`: more frames on it): each route is an address that shows it, to picture (`canvas.screenshot { target: <a frame's link, or a copy of the same app>, route }`) or to make a frame of (`from: { frame, state: <the route> }` on a copy). `route`: that route and the routes under it. 25 a call (`limit` up to 100); pass `nextCursor` back as `cursor`. A mock of a change to one of these screens starts from its frame: on its own sandbox, its code is yours to write (`dessn_files_write`, skill **dessn-files**), so the mock is the real screen with the change, and it plays.
+What `canvas.screenshot` does beyond a plain picture: a frame's other routes, states and sizes, a close-up, pressing and typing inside it (`steps`), measuring it, and filming it (`video`).
 
 ## `canvas.screenshot({ frameId | target })`: real rendered pictures, beside the answer
 

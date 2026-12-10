@@ -124,8 +124,8 @@ const STORE_WORDS = [
 export const GUIDE_TOPIC_SKILLS = {
   // The one start text (Kevin 12-10: one "start here" for the plugin and the guide), with links, the no-project part and the connect lines in it.
   start: 'dessn', links: 'dessn', setup: 'dessn', connect: 'dessn', errors: 'dessn', legacy: 'dessn',
-  canvas: 'dessn-canvas', files: 'dessn-files', 'mock-data': 'dessn-mocks', 'implement-frame': 'dessn-implement-frame',
-  sync: 'dessn-git-sync', push: 'dessn-push', agents: 'dessn-agents', comments: 'dessn-comments', 'claude-design': 'dessn-claude-design',
+  canvas: 'dessn', files: 'dessn-design', 'mock-data': 'dessn-mocks', 'implement-frame': 'dessn-implement-frame',
+  sync: 'dessn-git-sync', push: 'dessn-push', agents: 'dessn', comments: 'dessn', 'claude-design': 'dessn-claude-design',
   // The one design skill (Kevin 12-10: "just one skill with all teh knowledge we give teh dessn agent"): taste, real-ui, the board and the app's design system are its parts.
   design: 'dessn-design', 'real-ui': 'dessn-design', 'design-system': 'dessn-design', taste: 'dessn-design', board: 'dessn-design', 'board-craft': 'dessn-design',
   'flow-map': 'dessn-flows-plan', 'flow-map-build': 'dessn-flows-plan', audit: 'dessn-audit', 'audit-board': 'dessn-audit',
