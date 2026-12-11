@@ -1,22 +1,20 @@
 # Measuring for audits
 
-Use this for the numbers on an audit board: what a token resolves to where it renders and which source wins, contrast and the text census, the component census, how different two colours are, and counts in code. Visible-pixel share has its own file, pixels.md. The page functions were run in Chrome with these call shapes. Paste the constants you need into a program and call them as shown.
-
-Contents: 1 Before you measure · 2 Running code in a page · 3 Token values and which source wins · 4 Contrast and the text census · 5 Component census · 6 Describing a colour · 7 Counts in code · 8 Reporting a number
+An audit board's numbers; visible-pixel share is in pixels.md. The page functions ran in Chrome with these call shapes: paste the constants you need into a program and call them as shown.
 
 ## 1. Before you measure
 
-SKILL.md, section 3, has the evidence rules. In a program they mean:
-- **Measure before you arrange.** Measure each route you need through the frame you build from with `sweep(frameId, routes, fn)` (section 2), and rank. Only then place frames, each in its ranked slot. A sweep loads two pages at a time, each closed when done, and opens a route whose page or browser was lost once more. Its pages hold the preview login only, not a login or setting made in the frame's page; set one up in `fn`.
-- **Measure by role.** A surface is measured by visible-pixel share (pixels.md). Text, links, icons and buttons are few pixels, so count the characters or elements that carry them and check their contrast (sections 4 and 5), which takes seconds. When the count comes out the same on every page, say so once rather than rank on it.
-- **Inputs.** Frame ids are your frames' ids, routes are the app's paths, and colours are hex, as `TOKENS` returns them.
-- **Reduce in the program.** A program's answer holds about 40,000 characters. Merge the pages' rows in the program and return what the board will quote. Keep those rows, so the opening, captions and tables quote the same numbers.
-- **One failing page shouldn't lose the pass.** A sweep answers a failed route as `{ ok: false, error }` and goes on. List what failed under "What we didn't check".
-- **Emulation lasts one program.** A setting made with `Emulation.*` ends when the program that set it ends.
+SKILL.md section 3's rules, in a program:
+- **Measure before you arrange.** Measure each route through the frame you build from with `sweep(frameId, routes, fn)` (section 2), rank, then place frames. A sweep loads two pages at a time, closes each when done, and retries once a route whose page or browser was lost. Its pages hold only the preview login, not one or a setting made in the frame's page: set it up in `fn`.
+- **Measure by role.** A surface by visible-pixel share (pixels.md); text, links, icons and buttons by counts and contrast (sections 4 and 5).
+- **Inputs.** Frame ids, the app's routes, colours as hex as `TOKENS` returns them.
+- **Reduce in the program.** A program's answer holds about 40,000 characters. Merge the pages' rows there and return what the board quotes; the opening, captions and tables quote those same rows.
+- **One failing page shouldn't lose the pass.** A sweep answers a failed route `{ ok: false, error }` and goes on; list it under "What we didn't check".
+- **Emulation lasts one program.** An `Emulation.*` setting ends with the program that set it.
 
 ## 2. Running code in a page
 
-A page function is source text. `run` passes it one JSON argument and returns its value. `page.evaluate` takes up to 64,000 characters.
+A page function is source text; `run` passes it one JSON argument and returns its value. `page.evaluate` takes up to 64,000 characters.
 
 ```js
 const run = async (page, fn, arg) => {
@@ -42,9 +40,9 @@ const sweep = async (frameId, routes, fn, options) => (await canvas.frame(frameI
 
 ## 3. Token values and which source wins
 
-**First find how this product writes tokens,** and build every search from that. It might use CSS variables (`--surface: #F4F4F4`), a Tailwind config (`colors.gray[50]`), a JS theme object (MUI's `palette.primary.main`, Chakra, styled-components) or SCSS variables (`$gray-50`). A search built for the wrong form counts zero.
+**First find how this product writes tokens,** and search in that form (a wrong form counts zero): CSS variables (`--surface: #F4F4F4`), a Tailwind config (`colors.gray[50]`), a JS theme (MUI's `palette.primary.main`, Chakra, styled-components) or SCSS (`$gray-50`).
 
-A token file says what a value should be, but what paints is decided in the page. A shared UI library, a theme provider or a CSS-in-JS runtime can inject its own copy after the app's file, and win. `TOKENS` resolves CSS variables where they render (give it `scope`, a selector, for a theme set on a wrapper). It returns the raw value and the sRGB hex it paints, whatever format it was written in. `DECLARED` lists every stylesheet rule that sets a variable, in cascade order, and the value that won. With equal selectors, the last rule wins. For a JS theme, read the value off an element that uses it (`getComputedStyle`).
+A shared UI library, theme provider or CSS-in-JS runtime can inject its own copy after the app's file, and win. `TOKENS` resolves CSS variables where they render (`scope`, a selector, for a theme on a wrapper): the raw value, in any format, and the sRGB hex it paints. `DECLARED` lists every stylesheet rule setting a variable, in cascade order, and the winner; with equal selectors, the last rule wins. For a JS theme, read the value off an element using it (`getComputedStyle`).
 
 ```js
 const TOKENS = String.raw`({ names, scope }) => {
@@ -79,21 +77,19 @@ const page = await pageOf(frameId)
 return { values: await run(page, TOKENS, { names: ['--surface', '--text-muted'] }), declared: await run(page, DECLARED, '--surface') }
 ```
 
-When two sources declare a variable, that is a risk to name: which one ships? Settle it the way the change would ship. Edit the value in a cloned sandbox and see whether the resolved value moves. Also search the product's own packages for a copy that no file in the app shows (section 7).
+Two sources declaring a variable is a risk to name: which ships? Edit the value in a cloned sandbox and see whether the resolved value moves. Also search the product's own packages for a copy no app file shows (section 7).
 
-**Naming colours.** `meets` (pixels.md) and the text census return hex. To name one, resolve the product's surface and line aliases with `TOKENS` and match the hex. Then call it by its plain role ("white", "divider", "border") and put the token in small print. Draw its chip with that token, not the hex.
+**Naming colours.** `meets` (pixels.md) and the text census return hex: match it to the surface and line aliases `TOKENS` resolves, call it by its plain role ("white", "divider", "border") with the token in small print, and draw its chip with that token, not the hex.
 
 ## 4. Contrast and the text census
 
-WCAG 2.x contrast works like this. Linearize each channel, take the luminance `L = 0.2126 R + 0.7152 G + 0.0722 B`, then compute `(L lighter + 0.05) / (L darker + 0.05)`. Composite a translucent colour over what is behind it first. The minimums are:
+WCAG 2.x contrast: composite a translucent colour over what is behind it, linearize each channel, take the luminance `L = 0.2126 R + 0.7152 G + 0.0722 B`, then `(L lighter + 0.05) / (L darker + 0.05)`. The minimums:
 - 4.5 : 1 for body text;
 - 3 : 1 for large text (24 px, or 18.66 px at weight 700);
-- 3 : 1 for what identifies a control or a state, such as input borders, focus rings and icons that carry meaning (decorative dividers are exempt);
+- 3 : 1 for what identifies a control or state: input borders, focus rings, icons that carry meaning (decorative dividers and disabled text are exempt);
 - 7 : 1 for "passes easily" (AAA).
 
-Disabled text is exempt.
-
-`TEXT` walks every visible run of text on the page. For each one it finds the effective background by compositing each ancestor's colour until one is opaque, then computes the contrast. It groups the runs by colour, background, size and weight, with a character count and an example; each row also carries the font family and line height. `failingShare` is the share of characters below their minimum. Text over an image or a gradient comes back as such: judge it from the picture, and say so. `by: 'type'` groups by size, weight, family and line height instead, without colours, for a type audit. `viewportOnly` (the default) keeps the first screenful. Say so in the footnote, or pass `false` for the whole page.
+`TEXT` finds each visible text run's background (ancestors' colours composited until one is opaque) and its contrast, grouping runs by colour, background, size and weight with a character count, an example, family and line height. `failingShare`: the share of characters below their minimum. Text over an image or gradient comes back as such: judge it from the picture, and say so. `by: 'type'` groups by size, weight, family and line height, without colours. `viewportOnly` (default) keeps the first screenful: say so in the footnote, or pass `false`.
 
 ```js
 const TEXT = String.raw`({ within = 'body', viewportOnly = true, by = 'colour', limit = 40 } = {}) => {
@@ -149,11 +145,11 @@ return { screens: screens.map(s => s.failed ? s : { name: s.name, chars: s.chars
   groups: [...merged.values()].sort((a, b) => b.chars - a.chars).slice(0, 40) }
 ```
 
-For a proposed colour, compute the ratios in the program with the same formula, from `TOKENS` values resolved in the proposed frame, before and after. Name anything that crosses from pass to fail. Colours that already fail are existing issues.
+For a proposed colour, compute before and after ratios in the program, from `TOKENS` values resolved in the proposed frame. Name what crosses from pass to fail; what already fails is an existing issue.
 
 ## 5. Component census
 
-`CENSUS` groups every element a selector matches by the computed values you name, so each group is one variant. `height` and `width` are the rendered size, and any other name is a CSS property. `shared` is a selector the shared component always carries, such as a class or data attribute from its source. Each row's `shared` counts how many of its elements carry it.
+`CENSUS` groups the elements a selector matches by the computed values you name: one group per variant. `height` and `width` are rendered size, any other name a CSS property. `shared` is a selector the shared component always carries (a class or data attribute from its source); each row's `shared` counts its elements with it.
 
 ```js
 const CENSUS = String.raw`({ selector, props, shared }) => {
@@ -176,11 +172,11 @@ const props = ['height', 'border-radius', 'padding-left', 'font-size', 'font-wei
 return sweep(frameId, routes.map(r => r.route), page => run(page, CENSUS, { selector: 'button, [role=button], a[class*=btn], input[type=submit]', props, shared: '[data-slot=button]' }))
 ```
 
-Merge the pages' rows by `values` in the program. Values 1 px apart are often one variant rendered differently (a border, or zoom), so check before calling them two. Say what the selector caught and what it left out.
+Merge the pages' rows by `values` in the program. Values 1 px apart are often one variant (a border, or zoom): check before calling them two. Say what the selector caught and left out.
 
 ## 6. Describing a colour
 
-Describe a colour in OKLCH. L is lightness (0–1). C is chroma: 0 is pure grey, and a small C is a tint or "warmth". H is the hue in degrees. ΔE in OKLab says how different two colours are: about 0.005 shows only beside the old colour, and under about 0.01 is a near match. Put plain words in the sentence ("a touch lighter and slightly yellow") and the numbers in a footnote.
+OKLCH: L is lightness (0–1), C chroma (0 is pure grey; a small C is a tint or "warmth"), H hue in degrees. ΔE in OKLab is how different two colours are: about 0.005 shows only beside the old colour, under about 0.01 is a near match. Plain words in the sentence ("a touch lighter and slightly yellow"), the numbers in a footnote.
 
 ```js
 const oklch = hex => {
@@ -194,7 +190,7 @@ const deltaE = (a, b) => Math.hypot(...oklch(a).lab.map((v, i) => v - oklch(b).l
 
 ## 7. Counts in code
 
-Count usage in lines and files, in each form the codebase writes a token (section 3). Leave out tests, stories, node_modules and the token files themselves, and say so in the footnote. `rg` searches from the app's root and skips what `.gitignore` skips. It exits 1 when nothing matches. Exit 2 is an error, such as a missing folder, and must not read as zero.
+Count lines and files in each form the codebase writes a token (section 3), without tests, stories, node_modules and the token files (say so in the footnote). `rg` searches from the app's root, skipping what `.gitignore` skips. It exits 1 when nothing matches; exit 2 is an error (a missing folder) and must not read as zero.
 
 ```js
 const f = await canvas.frame(frameId)
@@ -226,15 +222,13 @@ const where = await f.bash(`rg -n -i ${NOT} ${skip} -e '${copies(OLD)}' .`)
 return { uses, hardCoded: await count(copies(OLD), skip), where: where.stdout.slice(0, 3000), newAlready: await count(copies(NEW)) }
 ```
 
-- **Every alias first.** Include each variable that resolves to the value, following aliases of aliases, in each theme block, since light and dark can differ.
-- **Shared class constants, one hop.** A class string in a shared file reaches every component that uses it, so count those too ("10 lines, which reach all 393 secondary buttons").
-- **Config and packages.** Look at palette entries in a Tailwind or theme config. Look for the value in the product's own packages under node_modules (`rg -l -i` on their dist), where a runtime copy shows up.
-- **Near matches.** A proposed value may already exist, or nearly. Pull every hex from the palette configs (`rg -o -i '#[0-9a-f]{6}'`) and keep those within ΔE 0.01 of the new value (section 6).
-- **Theme escapes.** Look for components forced into one theme: a `data-theme="light"` wrapper, a `.light` class inside dark, or a prop that turns theming off.
+- **Every alias first.** Each variable resolving to the value, through aliases of aliases, in each theme block (light and dark can differ).
+- **Shared class constants, one hop.** A class string in a shared file reaches every component using it: count those too ("10 lines, which reach all 393 secondary buttons").
+- **Config and packages.** Palette entries in a Tailwind or theme config; the product's own packages under node_modules (`rg -l -i` on their dist), where a runtime copy shows up.
+- **Near matches.** A proposed value may already exist, or nearly: pull each hex from the palette configs (`rg -o -i '#[0-9a-f]{6}'`) and keep those within ΔE 0.01 of the new value (section 6).
+- **Theme escapes.** Components forced into one theme: a `data-theme="light"` wrapper, a `.light` class inside dark, or a prop that turns theming off.
 
 ## 8. Reporting a number
 
-- **Round so a fail never reads as a pass.** Truncate contrast to two decimals, so 4.499 is "4.49 : 1", a fail. Give shares of 10% or more as whole numbers, and shares under 10% to one decimal.
-- **Give every number its yardstick in the sentence:** "4.5 : 1 is the minimum for body text"; "no other page we compared has more"; "of the 122 buttons we measured on 12 pages".
-- **State the method once,** in a footnote under the index or the plate, rather than in every caption.
-- **Name the scope beside the claim:** "…so the percentages only cover these pages".
+- **Round so a fail never reads as a pass.** Truncate contrast to two decimals (4.499 is "4.49 : 1", a fail). Shares of 10% or more whole, under 10% to one decimal.
+- **A yardstick in the sentence** ("no other page we compared has more", "of the 122 buttons we measured on 12 pages"), the method once in a footnote under the index or plate, the scope beside the claim (writing.md).

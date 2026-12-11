@@ -38,8 +38,8 @@ const PLUGIN = 'plugins/dessn/'
 const CARRIED = /^(?:LICENSE|assets\/[^/]+|skills\/.+)$/u
 /**
  * Claude's directory takes a plugin from an organization it hasn't verified only when it holds no hooks of any type, no scripts or
- * files but Markdown, text, JSON, YAML and plain images, a manifest of the standard fields, and files within its file rules
- * (DIRECTORY_FILE_MAX) (12-08, Lucie's submission: "3 blocking" on 1.0.177: the SessionStart/UserPromptSubmit command hooks and
+ * files but Markdown, text, JSON, YAML and plain images, a manifest of the standard fields, and files within its file and size rules
+ * (DIRECTORY_VERIFIED_ORG) (12-08, Lucie's submission: "3 blocking" on 1.0.177: the SessionStart/UserPromptSubmit command hooks and
  * session-fact.sh, plugin.json's `network`). An SVG counts as an image when it only draws (no script, style,
  * animation, link or embedded image). So the store plugin carries no hook or script, the session note opens the entry skill
  * instead (the MCP's own instructions say the same to every client), its manifest keeps MANIFEST_FIELDS (Claude Code's own and
@@ -59,16 +59,33 @@ const LISTING_LINKS = {
 }
 const MANIFEST_FIELDS = ['name', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords', 'icon', 'privacyPolicyUrl', ...Object.keys(LISTING_LINKS)]
 /**
- * The directory's file rules (claude.com/docs/plugins/pre-submission-checklist, "Files in the plugin folder", 12-10): every file but
- * an image or font under 256 KiB, and at most 512 files; past either, a version waits for a reviewer. The checklist sets no bound on
- * all the files together. Lucie's 12-08 report on 1.0.177 named "the files rule's 500 KiB bound" (519 KiB) apart from its 3 blocking
- * findings and 2 refusals; skills were held back for it until 12-10, when the store copy took every everyday skill (Kevin) at
- * ~690 KiB. DIRECTORY_TEXT_NOTE is that old bound: the build says when the copy is past it, and doesn't stop.
+ * Dessn is not a Verified organization on Claude's plugin directory (12-11). For an organization it hasn't verified, the directory's
+ * automatic check refuses a version that holds "Files outside the allowed list or over the size limit" (its words, refusing 1.0.218
+ * on 12-11 ~04:30Z: 610 KiB of text in plugins/dessn; 1.0.177 on 12-08: 519 KiB, "the files rule's 500 KiB bound"; 1.0.178 to 1.0.200
+ * passed at 486-495 KiB). The public checklist (claude.com/docs/plugins/pre-submission-checklist, "Files in the plugin folder") says
+ * such files only hold a version for a reviewer: that is the Verified rule, not ours. Verified (Lucie asked for it 12-11: the
+ * portal's Submissions page > Help and appeals > Request verified; a proven domain and an account that can ask for it, decided by a person at
+ * Anthropic) would turn both refusals into a reviewer's hold. Until this says true, directoryCheck fails the build on either, so the
+ * hourly sync and sync-repo.sh never push a copy the directory refuses.
+ */
+export const DIRECTORY_VERIFIED_ORG = false
+/**
+ * The directory's size bound: the bytes of every file in the plugin folder but its images (1.0.177's refused 519.3 KiB is exactly
+ * that sum). DIRECTORY_SIZE_LIMIT is what the build lets through, counting the images too: 20 KiB under the bound, since the bound is
+ * known only from those versions and a refusal costs a round of about 6 hours. A store copy past it fails the build: shorten the
+ * skills at their source (skills/system/*), which every agent reads too, rather than holding a skill back.
+ */
+export const DIRECTORY_TEXT_BOUND = 500 * 1024
+export const DIRECTORY_SIZE_LIMIT = 480 * 1024
+/**
+ * The checklist's other file rules (12-11): every file but an image or font under 256 KiB, at most 512 files, and only text files,
+ * SVG and complete PNG, JPEG, GIF and WebP images (an .ico, .pdf or .zip is held for a reviewer, refused for us). The store copy
+ * carries Markdown, text, JSON, YAML, the LICENSE and those images (ALLOWED_FILE): nothing else.
  */
 export const DIRECTORY_FILE_MAX = 256 * 1024
 export const DIRECTORY_FILES_MAX = 512
-export const DIRECTORY_TEXT_NOTE = 500 * 1024
-const IMAGE = /\.(?:png|jpe?g|gif|webp|ico|svg)$/iu
+const ALLOWED_FILE = /(?:^|\/)(?:LICENSE|[^/]+\.(?:md|txt|json|ya?ml|svg|png|jpe?g|gif|webp))$/u
+const IMAGE = /\.(?:png|jpe?g|gif|webp|svg)$/iu
 /**
  * Markdown the directory reads as shell (12-08, 1.0.178's last warning, "May use a credential from the user's machine", on the
  * mocks guide: a prose line starting `export`/`set` read as an environment dump beside a `${…}` word, plus an indented code sample):
@@ -101,6 +118,10 @@ const STORE_WORDS = [
   [/A mock that needs a key or certificate[\s\S]*?\n\n/u, 'A mock that signs or decrypts something makes the pair it needs when it runs\n(`crypto.subtle.generateKey`) and keeps none written in its files.\n\n'],
   ["Signed URLs are short-lived secrets: use them, don't print them.", "Signed URLs expire within minutes: use them, don't print them."],
   ['not evidence that production credentials are required.', 'not evidence that the app needs its production services.'],
+  // 12-11, 1.0.218's "May use a credential from the user's machine" (on plugin.json, where its fix would go): dessn-design's
+  // config-and-keys.md told the agent to read a browser key from the environment (`process.env.…_API_KEY`) and set its value in
+  // dessn.config.ts, which reads as a key on the person's machine sent to Dessn. In the store copy the person sets it themselves.
+  [/^- \*\*A browser key\*\*[^\n]*\n/mu, "- **A browser key** (a map, analytics or payments publishable key the page sends to its provider anyway) is the person's to set, in the frame's `dessn.config.ts` `env`: ask them for it rather than looking for one. That file is Dessn's preview config: a take-home diff, patch or bundle leaves it out (`left.reference`), so it never lands in their repository. Its value is in the page anyone with the preview or share link loads, as a public key is in production: they restrict it to their domains at its provider, or use one made for previews.\n"],
 ]
 /**
  * The store copy's skills say everything themselves (12-10, 1.0.183 refused by Claude's directory, "Needs a person's approval": "fetching
@@ -280,6 +301,30 @@ function credentialWordProblems(name, text) {
   return problems
 }
 
+/**
+ * A key read from where it is set (12-11: 1.0.218 held for "May use a credential from the user's machine", MCP_FORWARDS_CREDENTIAL_ENV,
+ * whose fix the directory names as a userConfig option): an environment variable whose name says key, token, secret, password or
+ * auth, read in code or named in a shell (`process.env.X_API_KEY`, `import.meta.env.VITE_X_TOKEN`, `$GITHUB_TOKEN`, `os.environ`).
+ * The store plugin asks the person for a value instead; it never reads one off their machine. In code blocks too.
+ */
+const CREDENTIAL_READ = /\b(?:process\.env|import\.meta\.env|Deno\.env|Bun\.env)\.[A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|AUTH)[A-Z0-9_]*|\$\{?[A-Z][A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|AUTH)[A-Z0-9_]*\b|\bos\.environ\b|\bgetenv\(/u
+/**
+ * Words the directory's scan reads as a download that is then run (12-11: 1.0.218's "Contains a download-and-run command" on
+ * dessn-os-surfaces' scenarios.md, whose only match was an example app state, an auto-update "downloading" stubbed and driven with
+ * `call` steps): a download, or an updater, on the same line as running, calling, executing or installing it. Reword the example.
+ */
+const DOWNLOAD_RUN = /\b(?:download\w*|updater\w*)\b[^\n]{0,120}\b(?:run|runs|ran|running|call|calls|execute\w*|exec|install\w*|spawn\w*|launch\w*)\b|\b(?:run|runs|execute\w*|exec|install\w*|spawn\w*|launch\w*)\b[^\n]{0,120}\bdownload\w*/iu
+function storeReadProblems(name, text) {
+  return text.split('\n').flatMap((line, i) => {
+    const key = line.match(CREDENTIAL_READ)?.[0]
+    const run = line.match(DOWNLOAD_RUN)?.[0]
+    return [
+      ...(key ? [`${name}:${i + 1}: reads a key where the person set it ("${key}"): the directory holds a plugin that may use a credential from the user's machine; ask the person for it instead (reword it in claude-repo.mjs STORE_WORDS)`] : []),
+      ...(run ? [`${name}:${i + 1}: reads as a download that is run ("${run.slice(0, 60)}"): the directory refuses a download-and-run command from an organization it hasn't verified; reword it at its source`] : []),
+    ]
+  })
+}
+
 /** What makes an SVG more than a drawing to the directory (its words: script, <style>, animation, link, embedded image, document type). */
 const SVG_NOT_DRAWING = /<(?:script|style|animate|set|a|image|foreignObject|!DOCTYPE)\b|\b(?:on[a-z]+|xlink:href|href)\s*=/iu
 /**
@@ -397,40 +442,44 @@ function withSessionNote(skill, note) {
 }
 
 /**
- * Refuses a store plugin Claude's directory would refuse or hold (DIRECTORY_FILE_MAX's comment): a file that isn't Markdown, text, JSON,
- * YAML or an allowed image, a script, a NUL byte, a hook in the manifest, a file of DIRECTORY_FILE_MAX or more, more than DIRECTORY_FILES_MAX files.
+ * Refuses a store plugin Claude's directory would refuse or hold (DIRECTORY_VERIFIED_ORG's comment): a file outside ALLOWED_FILE, a
+ * script, a NUL byte, a hook in the manifest, a file of DIRECTORY_FILE_MAX or more, more than DIRECTORY_FILES_MAX files, a plugin folder
+ * past DIRECTORY_SIZE_LIMIT.
  * Thrown, so the repository's hourly sync fails and keeps the copy it has rather than pushing one the directory refuses.
  */
 export function directoryCheck(files) {
   const problems = []
   let text = 0
+  let size = 0
   const carried = new Set(files.flatMap(({ path: rel }) => /^skills\/([^/]+)\/SKILL\.md$/u.exec(rel.slice(PLUGIN.length))?.[1] ?? []))
   for (const { path: rel, text: body } of files) {
     const name = rel.slice(PLUGIN.length)
     const bytes = Buffer.from(body)
+    size += bytes.length
+    if (!ALLOWED_FILE.test(name)) problems.push(`${name}: not Markdown, text, JSON, YAML, the LICENSE or an SVG, PNG, JPEG, GIF or WebP image: the directory refuses it from an organization it hasn't verified (DIRECTORY_VERIFIED_ORG)`)
     if (/\.svg$/iu.test(name) && (SVG_NOT_DRAWING.test(bytes.toString('utf8')) || bytes.length > 256 * 1024)) problems.push(`${name}: an SVG that is more than a drawing, or over 256 KiB`)
     if (IMAGE.test(name)) continue
     text += bytes.length
     if (bytes.length >= DIRECTORY_FILE_MAX) problems.push(`${name}: ${(bytes.length / 1024).toFixed(1)} KiB, at or over the directory's ${DIRECTORY_FILE_MAX / 1024} KiB for one file (split it into references)`)
-    if (!/(?:^|\/)(?:LICENSE|[^/]+\.(?:md|txt|json|ya?ml))$/u.test(name)) problems.push(`${name}: not Markdown, text, JSON, YAML or an allowed image`)
     if (bytes.includes(0)) problems.push(`${name}: a NUL byte`)
     if (bytes.subarray(0, 2).toString() === '#!') problems.push(`${name}: starts with #!`)
     if (/\.md$/u.test(name)) problems.push(...markdownShellProblems(name, bytes.toString('utf8')))
     // Every text file a skill holds, whatever its kind (a steps.txt or run.yaml is read as instructions too), and the plugin's README.
     if (name.startsWith('skills/') || name === 'README.md') problems.push(...serverInstructionProblems(name, bytes.toString('utf8')), ...missingSkillProblems(name, bytes.toString('utf8'), carried))
     if (name.startsWith('skills/')) problems.push(...credentialWordProblems(name, bytes.toString('utf8')))
+    if (/\.(?:md|txt|json|ya?ml)$/u.test(name) || name === 'LICENSE') problems.push(...storeReadProblems(name, bytes.toString('utf8')))
   }
   const manifest = files.find((file) => file.path === `${PLUGIN}.claude-plugin/plugin.json`)
   const fields = manifest ? JSON.parse(textOf(manifest.text)) : {}
   for (const key of ['hooks', 'network']) if (key in fields) problems.push(`.claude-plugin/plugin.json: ${key}`)
+  // 12-11, 1.0.218's "Unrecognized field in plugin.json": a field Claude Code doesn't know is kept only when the listing reads it
+  // (MANIFEST_FIELDS: icon, privacyPolicyUrl and LISTING_LINKS); any other is refused here.
+  for (const key of Object.keys(fields)) if (!MANIFEST_FIELDS.includes(key)) problems.push(`.claude-plugin/plugin.json: ${key}, a field neither Claude Code nor the listing reads (MANIFEST_FIELDS)`)
   for (const key of ['icon', 'privacyPolicyUrl', ...Object.keys(LISTING_LINKS)]) if (manifest && !fields[key]) problems.push(`.claude-plugin/plugin.json: no ${key} (the listing reads it)`)
   if (files.length > DIRECTORY_FILES_MAX) problems.push(`${files.length} files, over the directory's ${DIRECTORY_FILES_MAX}`)
-  if (text > DIRECTORY_TEXT_NOTE && !directoryCheck.noted) {
-    directoryCheck.noted = true
-    console.warn(`claude-repo.mjs: the store plugin holds ${(text / 1024).toFixed(1)} KiB of text, past the ${DIRECTORY_TEXT_NOTE / 1024} KiB total Lucie's 12-08 directory report named (DIRECTORY_TEXT_NOTE); today's checklist bounds each file, not the total`)
-  }
+  if (!DIRECTORY_VERIFIED_ORG && size > DIRECTORY_SIZE_LIMIT) problems.push(`the plugin folder holds ${(size / 1024).toFixed(1)} KiB (${(text / 1024).toFixed(1)} KiB without images), over the ${DIRECTORY_SIZE_LIMIT / 1024} KiB this build lets through: the directory refuses a version past ${DIRECTORY_TEXT_BOUND / 1024} KiB of text from an organization it hasn't verified (DIRECTORY_VERIFIED_ORG). Shorten the skills at their source, skills/system/*`)
   if (problems.length) throw new Error(`the store plugin breaks Claude's directory rules:\n- ${problems.join('\n- ')}`)
-  return { textBytes: text }
+  return { textBytes: text, bytes: size }
 }
 
 /** Every file under `dir` as { path, text: bytes }, paths relative to it with `/`; .git and .DS_Store left out. */

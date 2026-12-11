@@ -1,19 +1,10 @@
 # Mock data API reference
 
-The engine's `mock.*` RPCs as the product agent reaches them: `data`,
-`dataRows`, `dataWrite`, `dataWriteBatch` and the `mocks` diagnostic read.
-Argument shapes are validated at the worker boundary
-(`packages/workspace-worker/src/sandbox/control.ts`, `connectors/sandbox.ts`);
-result shapes below come from probe samples against a real Briefs sandbox
-(engine 3.0.0-alpha.0, 2026-09-19).
+The engine's `mock.*` RPCs, validated at the worker (`sandbox/control.ts`); samples from a Briefs sandbox.
 
 ## Call forms
 
-Every method takes one object. The sandbox behind a call is chosen by
-`frameId` (canvas programs) or `sandboxId` (Library programs, which a handle
-supplies).
-
-Canvas programs, through a frame handle:
+One object per call; `frameId` or `sandboxId` picks the sandbox.
 
 ```js
 const f = await canvas.frame(frameId)
@@ -25,8 +16,7 @@ await f.nue.errors({ route: f.route })
 await f.nue.mocks({ route: f.route })   // the route's mocks; without a route, the whole app's map
 ```
 
-Library programs (Sol), through the flat `sandbox.*` forms, which act on the
-working sandbox when they name no `sandboxId` (a handle's `sb.*` methods do the same):
+Library (Sol): the working sandbox unless a `sandboxId` is named (`sb.*` alike):
 
 ```js
 await sandbox.data({})                     // or sandbox.data({ query })
@@ -37,19 +27,11 @@ await sandbox.mocks({ route })
 await sandbox.errors({ route })
 ```
 
-Calls wait for the compiler to be attached. When it is not, the result is the
-readiness facts instead of data, so check for the expected key
-(`collections`, `rows`, `boundaries`) before indexing into a result.
+Calls wait for the compiler; unattached, they return readiness facts: check `collections`, `rows` or `boundaries`.
 
 ## data
 
-`data()` or `data({ query })`
-
-- `query`: optional, non-blank, at most 200 characters; no other keys are
-  accepted. Matches case-insensitively on a collection's name, label, type
-  name, file and seed-row facets; each hit carries `matchedOn` saying which.
-
-Result:
+`query`: optional, non-blank, ≤200 characters, the only key; case-insensitive on name, label, type name, file and seed-row facets (`matchedOn` says which).
 
 ```
 { collections: [{
@@ -62,92 +44,32 @@ Result:
 }] }
 ```
 
-`kind: "collection"` entries are `mock.data(name, rows)` collections and are
-what `dataRows`/`dataWrite` accept. `kind: "fixture"` entries are exported
-constants (often in behavior files, `consumedBy: []`) and are read-only here.
-Probe size: 220 entries (155 collections, 65 fixtures), about 66 KB.
+`collection`: a `mock.data` one, which `dataRows`/`dataWrite` take; `fixture`: an exported constant (often a behavior file's, `consumedBy: []`), read-only.
 
 ## dataRows
 
-`dataRows({ name })`
-
-- `name`: a `kind: "collection"` name, 1-4096 characters.
-
-Result:
+`name`: a collection's, 1-4096 characters.
 
 ```
 { ok, name, file, exportName, typeName, label,
   rows: [{ index, text, json?, editable }] }
 ```
 
-- `index` is the row's current position and the address `dataWrite` uses.
-- `json` is the parsed row when it is expressible as JSON; `text` is the row's source
-  literal (always present).
-- `editable: false` means the row cannot be edited through this API
-  (typically because it is not a plain object literal); change the file instead.
-- When the collection declares an id field, `dataRows` reports it and `id` in
-  edits refers to that field's value. The probe collections (`briefs`,
-  `works`, `canvases`, `workflows`) reported none, so writes used `index`.
-
-Probe sizes: `briefs` 8 rows about 27 KB; `works` 20 rows about 62 KB.
+`index`: current position, `dataWrite`'s address; `text`: source literal (always); `json`: the parsed row if JSON can express it. `editable: false` (not a plain object literal): edit the file. A declared id field is reported; an edit's `id` is its value.
 
 ## dataWrite
 
-`dataWrite({ name, edits })` with 1-1000 edits. Each edit is an object whose
-keys are exactly those listed for its kind; an unknown key or kind is
-rejected before dispatch.
+`dataWrite({ name, edits })`: 1-1000 edits, each exactly its kind's keys (else rejected before dispatch): `append` `json` and `appendText` `text` add at the end; `replace` `json`, `replaceField` `fieldPath` + `json` and `remove` take one of `index`/`id`; `replaceText` `index` + `text`. `index`: nonnegative safe integer, the pre-edit position. `id`: non-empty string (≤4096) or finite number, the idField value. `json`: any JSON, `null` too. `fieldPath`: e.g. `metadata.objective`. `text`: non-empty source (≤4096) spliced in literally (`replaceText` swaps a row's, `appendText` adds after the last).
 
-| kind           | required keys                          | selects a row by |
-| -------------- | -------------------------------------- | ---------------- |
-| `append`       | `json`                                 | (adds at end)    |
-| `replace`      | `index` or `id`, `json`                | index or id      |
-| `replaceField` | `index` or `id`, `fieldPath`, `json`   | index or id      |
-| `remove`       | `index` or `id`                        | index or id      |
-| `replaceText`  | `index`, `text`                        | index only       |
-| `appendText`   | `text`                                 | (adds at end)    |
-
-- Exactly one of `index` or `id` for `replace`, `replaceField`, `remove`.
-- `index`: a nonnegative safe integer, the pre-edit position from `dataRows`.
-- `id`: a non-empty string (at most 4096 characters) or a finite number, the
-  row's idField value as `dataRows` reports it.
-- `json`: must be present for `append`, `replace`, `replaceField` (any JSON
-  value, including `null`).
-- `fieldPath`: non-empty string naming the field to replace (for example
-  `status` or `metadata.objective`).
-- `text`: non-empty source text, at most 4096 characters, spliced into the
-  file literally (`replaceText` swaps one row's source; `appendText` adds source
-  after the last row).
-
-Result: `{ ok, ... }`; on rejection `{ ok: false, error }`. `ok: true` means
-the file was edited and hot-applied, not that the rendered page changed. A
-failed or interrupted response does not establish that the write was rolled
-back, so re-read the rows before retrying.
+`{ ok, ... }` / `{ ok: false, error }`; `ok: true` is the file edited and hot-applied, not the page changed. A failed or interrupted call may not have rolled back: re-read before retrying.
 
 ## dataWriteBatch
 
-`dataWriteBatch({ writes, idempotencyKey? })`
-
-- `writes`: 1-50 entries of `{ name, edits }` (only those two keys), each
-  `edits` array 1-1000 as above.
-- `idempotencyKey`: optional, 1-256 characters. Retry a failed batch with the
-  same key and payload; the engine applies it once.
-
-Applied atomically across collections, including collections in different
-authored files (a brief in `briefs.briefs.data.mock.ts` plus its canvas in
-`canvas.canvases.data.mock.ts`): every file is staged first, then all are
-written and admitted in one preparation batch, so the preview reloads once; a
-refusal writes nothing and a mid-batch failure restores the files already
-written.
-Result: `{ ok, ... }` as for `dataWrite`.
+`writes`: 1-50 `{ name, edits }` (only those keys); `idempotencyKey?` (1-256): a same-key, same-payload retry applies once. Atomic across collections and files: staged, then written and admitted together, one reload; a refusal writes nothing, a mid-batch failure restores what was written.
 
 ## mocks
 
-`mocks({ route? })`
-
-- `route`: a route string (1-2000 characters). Omitting it returns the whole
-  app's boundary map, which is larger still; pass the frame's route.
-
-Result:
+`route` (1-2000 characters); without it, the whole app's larger map.
 
 ```
 { route,
@@ -159,29 +81,15 @@ Result:
                  source: { file, line, column } }] }
 ```
 
-- `boundaries[]` are the requests the page's code can make; `label` is
-  `METHOD path` (or a full URL for third parties), `source` is the caller.
-  `mocked: false` rows have no `behaviorId` and are the TODO list.
-- `behaviors[]` are the registered behaviors in play; `data` names the
-  collections a behavior reads or writes, which links a request to the rows
-  behind it.
-- Attribution for wildcard labels can be off (a `GET .../canvas/*` boundary
-  attributed to an unrelated behavior in the probe); cross-check with
-  `behaviors[].match` and `data`.
-
-Probe sizes: 360-433 boundaries and about 207 behaviors per route, 130-160 KB.
+`boundaries[]`: the page code's requests (`label` `METHOD path` or a third party's URL; `source` the caller); `mocked: false`, without `behaviorId`, is the TODO list. `behaviors[].data`: the collections each reads or writes. Wildcard labels can be misattributed: cross-check `behaviors[].match` and `data`.
 
 ## Size notes
 
-- Program results are truncated at roughly 10k tokens. `data()` (66 KB), a
-  20-row `dataRows` (62 KB) and any `mocks` result all exceed that raw; pick
-  fields and return a few entries.
-- `data()` once per program is enough; keep the collection's `name` and
-  `file` from it rather than calling again.
+Probe: `data()` 220 entries (155 collections, 65 fixtures), 66 KB; `dataRows` 8 rows 27 KB, 20 rows 62 KB; `mocks` 360-433 boundaries, about 207 behaviors, 130-160 KB a route. Pick fields under the ~10k-token result. One `data()` a program; keep `name` and `file`.
 
 ## Examples
 
-Find a collection by the behavior that consumes it:
+By the behavior that consumes it:
 
 ```js
 const f = await canvas.frame(frameId)
@@ -192,7 +100,7 @@ const hits = collections
 return hits
 ```
 
-Append a row shaped like the existing ones:
+Append a row like the others:
 
 ```js
 const f = await canvas.frame(frameId)
@@ -206,7 +114,7 @@ const result = await f.nue.dataWrite('briefs', [{
 return { ok: result.ok, error: result.error, count: rows.length + 1 }
 ```
 
-Replace one field by index (and re-read to confirm):
+Replace a field by index, then re-read:
 
 ```js
 const f = await canvas.frame(frameId)

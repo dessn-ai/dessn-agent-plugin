@@ -1,37 +1,32 @@
 # Type audit: sizes, weights, fonts and a type scale
 
-Use this when the question is about the product's type. That covers whether its sizes, weights, fonts and line heights are consistent (findings), or what a new type scale or font would look like across pages (a proposal). It is not for one component's label (consistency.md) or for text contrast (accessibility.md). The census code is in measuring.md, and the type-only checks are below.
-
-Contents: The question · The yardstick · Evidence · A proposal · The specimen and its plate · The beats · Caveats · Done when
+Whether sizes, weights, fonts and line heights are consistent (findings), or how a new scale or font looks across pages (proposal). One component's label: consistency.md; contrast: accessibility.md.
 
 ## The question
 
-For findings: "Is Acme's type consistent?" For example: "Mostly. 88% of the text we measured uses the scale's seven sizes. The other 12% is in five sizes the scale doesn't define, and most of it is in settings tables."
+Findings: "Is Acme's type consistent?" "Mostly. 88% of measured text uses the scale's seven sizes; 12% is in five it doesn't define, mostly settings tables."
 
-For a proposal: "Would a tighter type scale make Acme easier to scan?" Answer yes or no, then say what changes, where you'd notice it, and what doesn't change.
+Proposal: "Would a tighter type scale make Acme easier to scan?" Yes or no, what changes, where you'd notice, what doesn't.
 
-Stats that work here:
-- the share of text characters on the scale;
-- the number of distinct sizes found, against the scale's steps;
-- body text's characters per line, against a comfortable 45–75.
+Stats: share of text characters on the scale; distinct sizes found, against the scale's steps; body characters per line, against a comfortable 45–75.
 
-The opening's value image is the type in a frame, a real page or the specimen (The specimen and its plate), with its plate beside it: each role's size, weight and line height, and the off-scale sizes listed in grey, as numbers. For a proposal, frame today's type and the proposed type side by side.
+Opening value image: the type framed (real page or specimen) with its plate; for a proposal, today and proposed side by side.
 
 ## The yardstick
 
-The yardstick is the scale the code defines: font-size, line-height and weight tokens, the Tailwind or theme config, and the font families with their loaded weights. Read them first, and list each role: display, page title, section head, body, label, caption. Without a scale, the most common sizes are the norm, and say so.
+The code's scale (font-size, line-height and weight tokens, Tailwind or theme config, families and loaded weights), read first; list each role: display, page title, section head, body, label, caption. Without a scale, the most common sizes are the norm; say so.
 
 ## Evidence
 
-- **Text census.** Run `TEXT` (measuring.md) on every page with `{ by: 'type', limit: 200 }`, so every size comes back, rare ones included, with its weight, family, line height and characters. Merge the pages in the program and mark each size on or off the scale. Off-scale text in a few repeated places points to one component, so find it in code. The census covers the first screenful unless you pass `viewportOnly: false`; say which in the footnote.
-- **Fonts actually rendered.** A family the CSS asks for isn't always the one that loaded. If the sandbox lacks a font file, the frames show a fallback. Check before judging letterforms:
+- **Text census.** `TEXT` (measuring.md) on every page with `{ by: 'type', limit: 200 }`: every size, rare ones too, with weight, family, line height and characters. Merge pages in the program; mark each size on or off the scale. Off-scale text repeated in a few places is one component: find it in code. First screenful only unless `viewportOnly: false`; say which in the footnote.
+- **Fonts actually rendered.** The CSS's family may not be the loaded one; a font file the sandbox lacks shows a fallback. Check before judging letterforms:
 
 ```js
 const FONTS = String.raw`() => ({ loaded: [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family + ' ' + f.weight + ' ' + f.style),
   asked: [...new Set([...document.querySelectorAll('h1, h2, h3, p, button, label, td, li, a')].map(el => getComputedStyle(el).fontFamily))] })`
 ```
 
-- **Line length.** Measure characters per line for body text; 45–75 reads comfortably:
+- **Line length.** Characters per line for body text; 45–75 reads comfortably:
 
 ```js
 const LINES = String.raw`() => [...document.querySelectorAll('p, li, dd, td')].map(el => {
@@ -41,46 +36,43 @@ const LINES = String.raw`() => [...document.querySelectorAll('p, li, dd, td')].m
 }).filter(row => row.lines > 1 && row.text)`
 ```
 
-- **Hierarchy per page.** On each page, check that the page title, section heads and body step down clearly. Two heads one step apart read as one level.
-- **Weights.** A weight the font doesn't have renders as the nearest one it does, so a 500 can look identical to a 400 or a 600. Check the loaded faces before calling two weights different.
-- **Fonts and line heights.** The census rows carry both. Count the families in use and the line heights per size: one size set at two line heights is a finding.
+- **Hierarchy per page.** Title, section heads and body step down clearly; heads one step apart read as one level.
+- **Weights.** A weight the font lacks renders as its nearest (a 500 can look like a 400 or 600): check the loaded faces before calling two weights different.
+- **Fonts and line heights.** In the census rows: count families in use and line heights per size; one size at two line heights is a finding.
 
 ## A proposal
 
-Build, measure, then place, as palette-change.md's "Making the proposed side" does. Clone one frame of today's build (the specimen's frame, if the board uses one: The specimen and its plate) and edit the scale tokens or the font in the clone, the way it would ship. Measure every route on both builds (`sweep(frameId, routes, fn)`, measuring.md), then place the pairs in rank order with explodeState at each route. Load the new font the way the app loads fonts. If it can't load in the sandbox, say so on the board and don't judge its letterforms. Rank the pairs by how much text changes size (the census, before and after), or by where the most-read text is.
+Build, measure (`sweep`, both builds), then place, as palette-change.md's "Making the proposed side" does, editing the scale tokens or font in a clone of today's build (of the specimen's frame, if any). Load a new font as the app does; if it can't load in the sandbox, say so and don't judge its letterforms. Rank by how much text changes size (census before and after), or by where the most-read text is.
 
 ## The specimen and its plate
 
-For type, the evidence is a frame and the plate is the values note beside it. A note sets its text in the canvas's font: the note tools refuse `@font-face`, and the product's font isn't loaded on the board under its own name, so a sample line in a note shows the wrong typeface and misrepresents the product. The plate gives the values as text, in small print: each role's family, size, line height, weight and class or token name, with any off-scale sizes listed in grey.
+The evidence is a frame; the plate is the values note beside it, as small-print text: each role's family, size, line height, weight and class or token name, off-scale sizes in grey. Never a sample line in a note: notes refuse `@font-face` and the font isn't on the board under its name, so it shows the wrong typeface.
 
-Show the type in a frame, in one of two ways:
-- **A real page** where the roles are used, with a pointer on each role its caption names. It is the strongest evidence, because it is the product as people see it.
-- **A specimen page,** when no one page shows the whole scale: a route that sets one line of real copy per role with the product's own type classes, tokens or text components. Name its frame and caption as a specimen ("Type specimen, built for this board"), so nobody takes it for a product page.
+Frame the type as:
+- **A real page** using the roles, a pointer on each its caption names: the strongest evidence.
+- **A specimen page,** when no page shows the whole scale: a route with one line of real copy per role in the product's own type classes, tokens or text components, frame and caption named as one ("Type specimen, built for this board").
 
-A specimen page is only evidence if it renders in the product's real fonts, and it shouldn't change today's build:
-- **Build it in a clone.** Clone one frame of today's build (cloneFrame, as in A proposal), add the route in the clone the way the app adds routes (dessn-mocks), and frame that route from the clone.
-- **Mount it inside the app's normal layout and providers.** Fonts are often loaded by a root or group layout, so a route mounted outside it renders a fallback.
-- **Check the fonts before framing it.** Run `FONTS` (Evidence) on the specimen route. If the product's family didn't load, say so on the board rather than showing the specimen: a fallback in a frame labelled as the product's type misleads more than a missing specimen.
+A specimen counts only in the real fonts, leaving today's build alone:
+- **Build it in a clone.** cloneFrame one frame of today's build, add the route the way the app adds routes (dessn-mocks), frame it from the clone.
+- **Mount it inside the app's normal layout and providers:** a root or group layout often loads the fonts, else a fallback renders.
+- **Check the fonts before framing it** (`FONTS`). If the family didn't load, say so instead: a fallback labelled as the product's type misleads more than no specimen.
 
-For a proposal, add the specimen route before making the proposed build, then clone the proposed build from the specimen's frame (or add the same route to both builds), so the two specimens differ only in type. Frame them side by side. A new font's letterforms are judged in the proposed frames, which load it the way the app does.
+For a proposal, add the specimen route first and clone the proposed build from its frame (or add the route to both), so the two differ only in type, side by side.
 
 ## The beats
 
-- **1 Today.** The scale as defined, as its frame with the values plate beside it, and the census summary: the share on scale, and the sizes in use.
-- **2 What we found, or the change.** For findings: off-scale sizes grouped by cause (a component, one-off styles, a second library), each with a count and file:line. For a proposal: the new scale beside the old, what each role becomes, and what stays.
-- **3 How it looks.** Frames ranked by the share of off-scale text, or pairs ranked by the share of text that changes. Put pointers on the text the caption names.
-- **4 What to watch out for.** Fonts that didn't load, weights that don't exist, line lengths the change pushes past 75, and truncation where larger text meets fixed widths.
-- **5 What we recommend.** Options from smallest to largest: map the strays onto the scale, add a missing step, or adopt the new scale. Give each its count.
+- **1 Today.** The scale's frame with its values plate, and the census: share on scale, sizes in use.
+- **2 What we found, or the change.** Findings: off-scale sizes by cause (a component, one-off styles, a second library), each with count and file:line. Proposal: new scale beside old, what each role becomes, what stays.
+- **3 How it looks.** Frames ranked by off-scale share, or pairs by share of text changed; point at the text each caption names.
+- **4 What to watch out for.** Fonts not loaded, weights that don't exist, lines past 75, truncation where larger text meets fixed widths.
+- **5 What we recommend.** Smallest first: map strays onto the scale, add a missing step, adopt the new scale; each with its count.
 
 ## Caveats
 
-- **Say when a frame shows a stand-in font.** A board once compared a stand-in serif without saying so.
-- **Check each claim against every frame.** "Serif titles on every page" sat above a page whose title was sans.
-- **Sizes in rem follow the root size.** Compare computed pixels, and name the root size if it isn't 16.
+- **Say when a frame shows a stand-in font,** never compare one silently.
+- **Check each claim against every frame** ("Serif titles on every page" once sat over a sans title).
+- **Sizes in rem follow the root size.** Compare computed pixels; name the root if it isn't 16.
 
 ## Done when
 
-- The scale is shown in a frame (a real page or a specimen page), its values on a plate beside it, and every claim about it is measured in characters of real text.
-- The fonts that actually rendered are named, and any stand-in is disclosed.
-- Every off-scale group has a count and a source.
-- A proposal's pairs come from one build and differ only in type.
+Scale framed with its plate; claims measured in characters of real text; rendered fonts named; off-scale groups counted and sourced.

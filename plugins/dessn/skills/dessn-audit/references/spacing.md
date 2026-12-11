@@ -1,25 +1,16 @@
 # Spacing audit: spacing, radius, density and alignment
 
-Use this when the question is about layout rhythm. That covers whether spacing, padding, corner radius and alignment follow the system (findings), or what a denser or roomier layout would look like (a proposal). It is not for one component's own padding (consistency.md) or for type sizes (type-scale.md). The census code is in measuring.md, and the spacing-only checks are below.
-
-Contents: The question · The yardstick · Evidence · A proposal · The plate · The beats · Caveats · Done when
+Spacing, padding, radius and alignment against the system (findings), or a denser or roomier layout. One component's padding: consistency.md; type: type-scale.md.
 
 ## The question
 
-For findings: "Is Acme's spacing consistent?" For example: "Mostly. 81% of the gaps we measured are on the 4-pixel scale. The rest cluster in the settings forms, where fields sit 10 and 14 pixels apart."
+Findings: "Is Acme's spacing consistent?" "Mostly. 81% of gaps are on the 4-pixel scale; the rest in settings forms, 10 and 14 apart." Proposal: "What would a more compact table look like?" Rows gained, what tightens, what stays.
 
-For a proposal: "What would a more compact table look like?" Answer with how many more rows fit, what gets tighter, and what stays the same.
-
-Stats that work here:
-- the share of gaps on the scale;
-- the number of distinct gap values found;
-- for density: rows per screen before and after.
-
-The opening's value image is the scale as bars with the off-scale values that occur most beside them in grey, or for a density proposal, rows per screen before and after.
+Stats: share of gaps on scale; distinct gap values; for density, rows per screen before and after (the opening's value image; else the plate).
 
 ## The yardstick
 
-The yardstick is the spacing scale and radius scale the code defines: spacing tokens, the Tailwind or theme config, and layout components with fixed gaps. With a 4- or 8-pixel base, say which one. Without a scale, the most common values are the norm, and say so.
+The code's spacing and radius scales (tokens, Tailwind or theme config, fixed-gap layout components) and its 4- or 8-pixel base; without one, the commonest values are the norm: say so.
 
 ## Evidence
 
@@ -42,8 +33,8 @@ const GAPS = String.raw`({ within = 'main, [role=main], body' } = {}) => {
 }`
 ```
 
-- **Padding and radius.** Run `CENSUS` (measuring.md) on containers and cards, with `props: ['padding-top', 'padding-left', 'border-radius', 'gap']`. Values off the scale, repeated in one place, point to one component.
-- **Alignment.** Count the distinct left edges of headings, text, forms and tables within a column. More than two or three edges in one column means something is out of line:
+- **Padding and radius.** `CENSUS` (measuring.md) on containers and cards, `props: ['padding-top', 'padding-left', 'border-radius', 'gap']`. Off-scale repeats in one place are one component.
+- **Alignment.** Distinct left edges per column (headings, text, forms, tables); over two or three is out of line:
 
 ```js
 const LEFTS = String.raw`({ within = 'main, [role=main], body' } = {}) => {
@@ -56,33 +47,30 @@ const LEFTS = String.raw`({ within = 'main, [role=main], body' } = {}) => {
 }`
 ```
 
-- **Density.** Measure control heights and row heights (`CENSUS` with `height`), and count how many rows or cards fit in the first screenful.
+- **Density.** Control and row heights (`CENSUS` with `height`); rows or cards in the first screenful.
 
 ## A proposal
 
-Build, measure, then place, as palette-change.md's "Making the proposed side" does. Clone one frame of today's build and change the spacing tokens or the component's padding in the clone, the way it would ship. Measure every route on both builds (`sweep(frameId, routes, fn)`, measuring.md), then place the pairs in rank order with explodeState at each route. Rank by how much each page gains or loses: rows that fit, or the height of the first screenful's content.
+As palette-change.md's "Making the proposed side", with the spacing tokens or the component's padding changed in the clone. Rank pages by rows gained or lost, or by the first screenful's content height.
 
 ## The plate
 
-Show the scale as bars, each labelled with its value and the number of uses found. Put the off-scale values beside them in grey. Show radius as chips of each value. These are values, never a rebuilt layout.
+A bar per scale value, labelled with value and uses, off-scale ones in grey beside; a chip per radius. Values, never a rebuilt layout.
 
 ## The beats
 
-- **1 Today.** The scale as defined, and the census in one line: the share on scale, and the values in use.
-- **2 What we found, or the change.** For findings: off-scale values grouped by cause, each with a count and file:line. For a proposal: the new values, and what each container or row becomes.
-- **3 How it looks.** Frames ranked by off-scale share, or pairs ranked by the change. A pointer on a gap points at both elements that bound it, so the reader sees which space is meant.
-- **4 What to watch out for.** Text that wraps or truncates when things tighten, touch targets that drop below 24 px, and spacing that's intentional (a hero section, marketing pages).
-- **5 What we recommend.** Fix the few components that cause most strays, then the one-offs. For a proposal: the change itself, then where it shouldn't apply.
+- **1 Today.** The scale, and the census in a line (share on scale, values in use).
+- **2 What we found, or the change.** Findings: off-scale values by cause, with count and file:line. Proposal: what each container or row becomes.
+- **3 How it looks.** Frames ranked by off-scale share, or pairs by the change; a gap's pointer marks both elements bounding it.
+- **4 What to watch out for.** Wrapping or truncation when tightened, touch targets under 24 px, intentional spacing (a hero, marketing pages).
+- **5 What we recommend.** The few components behind most strays, then one-offs; for a proposal, the change and where it shouldn't apply.
 
 ## Caveats
 
-- **A 1 px difference is often a border.** Check whether a border explains it before calling it a stray.
-- **Margins can collapse.** Measure the rendered gap (as `GAPS` does), not the declared margin.
-- **Compare densities at the same frame size and data.** More rows fit on a taller frame.
+- **1 px off is often a border;** check before calling a stray.
+- **Margins collapse:** measure the rendered gap, as `GAPS` does.
+- **Compare densities at one frame size and data:** taller frames fit more rows.
 
 ## Done when
 
-- The scale is shown, and the share on scale is measured on every page in scope.
-- Every off-scale group has a count and a source.
-- Pointers name both sides of a gap.
-- A proposal's pairs come from one build and differ only in spacing.
+Every page in scope measured; off-scale groups counted and sourced.

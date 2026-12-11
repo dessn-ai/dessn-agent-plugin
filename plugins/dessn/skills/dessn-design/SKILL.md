@@ -65,7 +65,7 @@ An Astro site or a Svelte app has notes of its own (its pages, its files, where 
 
 # The method, step by step
 
-Each step below is a part of a `use_dessn` program (`use_dessn({ page, code })`: one JavaScript program on the person's page that reads the board, the app and a frame's code and changes them in one call; `codemode.describe()` lists every method). A small change, start to finish, is one program (it ran as written on a starter app):
+Each step below is part of a `use_dessn` program (`use_dessn({ page, code })`: one JavaScript program on the person's page that reads and changes the board, the app and a frame's code; `codemode.describe()` lists every method). A small change is one program (it ran as written on a starter app):
 
 ```js
 <!-- dessn:before-after-example -->
@@ -84,76 +84,54 @@ async () => {
 <!-- /dessn:before-after-example -->
 ```
 
-A frame's code (`f.files.read`, `edit`, `write`, `grep`, `glob`, `list`) is yours to write when your connection can: if `f.files` works in a program, you write the change yourself. `f.bash` and `f.nue` (errors, routes, mock data) open where the frame's VM runs the project's code as the non-root `app` user; a refusal says which and when. A session with no `f.files` asks Dessn's design agent to make the change (below).
+A frame's code is `f.files` (`read`, `edit`, `write`, `grep`, `glob`, `list`). `f.bash` and `f.nue` (errors, routes, mock data) open where the frame's VM runs the project's code as the non-root `app` user; a refusal says which and when.
 
 ## 1. Understand the app before changing it
 
 In one program, its reads side by side (`Promise.all`):
 
-- **Find the surface.** `project.surfaces({ query })` finds a Library screen by name, route or the words it `shows` (each with its `source`, what `canvas.createFrame({ from })` takes). A link the person gave: `canvas.get({ target: <link> })`.
-- **Look at it.** `canvas.screenshot({ frameId, route? })`: its picture comes back beside the answer. Look at two or three other screens of the same app as well (`route` pictures another of the same frame): the parts the ask needs often live elsewhere. A state is a route too (`/?view=completed`), or a token `page.stateSnapshot()` froze.
-- **Read its code.** `const f = await canvas.frame(id)`, then `f.files.read([paths])` in one call (`{ path, outline: true }` first for a long file), `f.files.grep([patterns])` for words on the screen or a component's name, `f.files.glob('src/**/*.tsx')`.
-- **Read its design system.** `project.designSystem({})` gives an overview: the components the app really uses (file:line, props, variants, how often), its tokens, and how each kind of UI is done here, with the app's own examples. Then ask about what the request needs, which is often not on this screen yet:
-  - `kind: 'components', q: 'badge'`: a component by name, purpose or prop;
-  - `similar: '<a JSX snippet or a description>'`: the app's components most like what you were about to write;
-  - `kind: 'tokens'` (`section: 'colours'` by role): colours, spacing, type, radii with their values;
-  - a kind of UI (`kind: 'table'`, `'form'`, `'dialog'`, …): the app's own examples of it;
-  - a small or one-file app: `kind: 'blocks'` (the markup it repeats by class name) and `kind: 'classes'` (its CSS classes and rules). Such an app's design system is its classes and repeated blocks: `.card`, `.stats > article` are its components, and the values its stylesheet repeats are its tokens.
+- **Find the surface.** `project.surfaces({ query })`: a Library screen by name, route or the words it `shows`, with its `source` for `canvas.createFrame({ from })`. A link the person gave: `canvas.get({ target: <link> })`.
+- **Look at it.** `canvas.screenshot({ frameId, route? })`, and two or three other screens (`route`): what the ask needs often lives elsewhere. A state is a route (`/?view=completed`) or a token `page.stateSnapshot()` froze.
+- **Read its code.** `const f = await canvas.frame(id)`; `f.files.read([paths])` in one call (`{ path, outline: true }` first for a long file), `f.files.grep([patterns])` for words on the screen or a component's name, `f.files.glob('src/**/*.tsx')`.
+- **Read its design system.** `project.designSystem({})` is an overview (the components the app uses with file:line, props, variants and how often; its tokens; how each kind of UI is done). Then ask for what the request needs, often not on this screen: `kind: 'components', q: 'badge'`, `similar: '<a JSX snippet or a description>'`, `kind: 'tokens'` (`section: 'colours'`), a kind of UI (`kind: 'table'`, …); a small app's `kind: 'blocks'` and `'classes'` are its components (`.card`, `.stats > article`). All of it: `references/design-system.md`.
 
 ## 2. Put the work where the person can compare it
 
-- **The page the person gave.** A page link, or a page they named, is where the work goes: beside the original on it (`canvas.frames()` lists its frames with `x, y, width, height`). Only when they gave none, make one: `canvas.createPage({ title })` (its team sees it, never anyone outside it; `isPrivate: true` keeps it to the person, when they ask). Tell them who can see it.
+- **The page the person gave** (a link or a name) is where the work goes, beside the original (`canvas.frames()` lists frames with `x, y, width, height`). Given none, make one: `canvas.createPage({ title })` (its team sees it; `isPrivate: true`, when asked, keeps it to the person), and say who can see it.
 - **The original on it**, when it isn't there yet: `canvas.createFrame({ title, from: item.source })`.
-- **Each variation is a copy**: `canvas.createFrame({ frame: original.id, copy: true, title: 'Dashboard · compact' })`, which lines up beside the original with no x or y, each next copy right of the last: options for one screen read as one row. A copy runs on its own sandbox with the original's code; its first write waits for that sandbox by itself, so no `canvas.wait` before it. The original stays as it is.
-- **A mock of a change** ("mock: the settings page gets a Billing tab") is the same: the frame of the screen it changes, copied, with the change written in its code, so the mock is the app itself with the change and plays. Its caption says what changed.
-- **A flow, a frame per step**: build the flow into the app's own components on one copy, then each step is that copy's state (`canvas.explodeStates({ frameId: copy.id, states: [{ state: '/?view=new&step=colour', title: '2 · Colour' }, …] })`), so Play on any step clicks on from there and one edit reaches every step. The parameter sets where the real component starts (`useState(() => params.get('step') ?? 'name')`), and what each step writes is answered by the copy's mocks, so the person presses on to the next step; a failure step is the mock answering that failure. A screen drawn over the page whose buttons do nothing, or a dialog pinned open in code, plays as a picture: each state frame's `plays` says `live` or `still`, and a press from each step (section 5) shows it moves on.
-- **Phone, tablet and desktop side by side**: states of the original's own sandbox at each width, `canvas.explodeStates({ frameId: original.id, states: [{ state: original.route, title: 'Phone' }], width: 390, height: 844 })` (and 834 for a tablet). Each is the same code at another width, so a fix to that code shows in all of them; `copy: true` at a width makes a separate sandbox instead, for a variant. A phone layout keeps what the desktop gives, the way phone apps do: the brand and a way to each of the app's places in one row at the top (the logo and a menu button with the sidebar's other parts behind it, or the 2 or 3 places as tabs), the main action, body text of 14 to 16 px. A sidebar dropped leaves no way around; one stacked whole above the page pushes the page's own heading off the first screen.
-- **Just one part of a screen** ("show me just the toolbar with all its states", "the event card in all its variants") is that part alone, each state or variant a frame of its own, titled for it and readable at fit, not whole pages trimmed. A part that takes props: where it's written inline, move it into a component the page imports, then a preview route on the copy that renders it in the state or variant its parameter names (`?variant=compact&state=hover`), and `canvas.explodeStates({ frameId: copy.id, states: [{ state: '<route>?variant=compact&state=hover', title: 'Compact · Hover' }, …], width, height })` puts one frame per state on the board from that one copy, a row per variant under its head. A sheet that draws every state in one tall frame puts their names inside one picture, too small to read at fit (Kevin's Granola blind round, 12-04: such a sheet lost to a frame per state, each labelled, a row per variant). That route is a preview of the part, not a page of the product, and the board and your reply say so. A part with no props of its own: a frame per state, each pair focused on it with `canvas.focusPair({ before, after })`, its states pressed to by `steps`. Frames the size of the part, in one captioned row or column, read at fit; a 1440-wide frame holding a 120 px toolbar doesn't.
+- **Each variation is a copy**: `canvas.createFrame({ frame: original.id, copy: true, title: 'Dashboard · compact' })`. With no x or y each lines up right of the last, one row per screen. It runs on its own sandbox with the original's code, and its first write waits for it (no `canvas.wait`). The original stays as it is.
+- **A mock of a change** ("mock: the settings page gets a Billing tab") is such a copy with the change in its code: the app itself, and it plays. Its caption says what changed.
+- **A flow, a frame per step**: build it in the app's components on one copy; each step is that copy's state (`canvas.explodeStates({ frameId: copy.id, states: [{ state: '/?view=new&step=colour', title: '2 · Colour' }, …] })`), so Play clicks on from any step and one edit reaches all. The parameter sets where the real component starts (`useState(() => params.get('step') ?? 'name')`); the copy's mocks answer each step's writes, a failure step being the mock answering it. A drawn screen with dead buttons or a dialog pinned open in code plays as a picture: each state frame's `plays` says `live` or `still`; a press from each step (section 5) shows it moves on.
+- **Phone, tablet and desktop**: states of the original's own sandbox, `canvas.explodeStates({ frameId: original.id, states: [{ state: original.route, title: 'Phone' }], width: 390, height: 844 })` (834 for a tablet), so one fix shows at every width; `copy: true` at a width is a separate sandbox, for a variant. A phone layout keeps the brand and a way to each place in one top row (the logo and a menu button holding the sidebar's other parts, or 2 or 3 places as tabs), the main action, body text of 14 to 16 px. A dropped sidebar leaves no way around; one stacked above the page pushes its heading off the first screen.
+- **One part of a screen** ("just the toolbar with all its states") is that part alone, a titled frame per state or variant, readable at fit (not one tall sheet of them all). With props: move it into a component if inline, add a preview route on the copy rendering the state or variant its parameter names, then `canvas.explodeStates({ frameId: copy.id, states: [{ state: '<route>?variant=compact&state=hover', title: 'Compact · Hover' }, …], width, height })`, a row per variant under its head; the board and your reply say the route previews the part. Without props: a frame per state pressed to by `steps`, each pair focused with `canvas.focusPair({ before, after })`. Size frames to the part, not a 1440-wide frame for a 120 px toolbar.
 - Name every frame for its idea, so the board reads without the chat.
 <!-- dessn:page-notes -->
 - **The page reads without the chat.** In Dessn's design agent's words: A board is read without you: the question, a plain answer and a recommendation first, then numbered beats, each headed by a one-sentence claim beside its evidence, so heads alone carry the argument. Shape the board to the story: across, down or a mix. Write as a designer to a founder: what they'll see first, then why; everyday words and full sentences; code and hex in small print; every number with a yardstick; each caveat beside its claim. A head claims only what everything under it shows; absolutes need a search. On a page of directions or variations that is one title over the row (`canvas.createTitle`: the question as its text, your pick as its lede), a caption per frame (`canvas.captionFrame`) saying the idea, who it suits and what it gives up, and why you pick one in a comment on it (`canvas.postComment`). This skill's `references/board.md` has the sizes and places.
 <!-- /dessn:page-notes -->
-- **States of a flow** (at rest, hover, open, following, empty) are a frame each, in the order they happen: `canvas.explodeStates({ frameId, states: [{ state, steps, title }] })`, `steps` (`{ click }`, `{ hover }`, `{ type, into }`, `{ press }`) pressing to each, then `canvas.captionFrame` under each: the state, and what the person did to get there. A change to a small part of the screen (a row of 24 px faces, a menu, a badge: about a tenth of the frame or less) is a few pixels at board zoom in a whole frame: show the pair focused on that part (`canvas.focusPair({ before, after })`), with one whole frame beside for where it sits. On Dessn's comparisons (11-04) judges marked down a board of eight whole frames with titles only ("the faces are tiny there") and read the captioned, focused one first.
+- **States of a flow** (at rest, hover, open, following, empty): a frame each, in order, `canvas.explodeStates({ frameId, states: [{ state, steps, title }] })` with `steps` (`{ click }`, `{ hover }`, `{ type, into }`, `{ press }`) pressing to each, and `canvas.captionFrame` under each: the state and what the person did to reach it. A change to a small part (24 px faces, a menu, a badge: about a tenth of the frame or less) is a few pixels at board zoom ("the faces are tiny there"): show the pair focused on it (`canvas.focusPair({ before, after })`) with one whole frame beside.
 
 ## 3. Make each design in its copy's code
 
 `const f = await canvas.frame(copy.id)`, then `f.files.edit(path, { oldString, newString })`, or `{ edits: [{ oldString, newString }, …] }` for several in one file:
 
-- An edit changes only the lines that differ; several edits to one file are written together only if every `oldString` matches. A miss writes nothing and answers the file's nearest lines (`near`), so the next try needs no read. `f.files.write(path, content)` is for a new file or a rewrite.
-- The answer is the build: `status: 'landed'` with `stages` (written, built, pictured), or the compile, runtime and type errors to fix in the next edit (`f.nue.errors()` where the VM runs as `app`). Look at it in the same program: `canvas.screenshot({ frameId })` waits for the edit's picture and comes back beside the answer.
-- Frames fit their pages by themselves: a copy made without a height takes its page's height again after each write (at most 11,000 px).
-- Time: an edit takes about 5 to 15 seconds with its build and picture; writing out a 300-line file costs you about half a minute of output where an edit costs a second or two. Edits to different copies don't depend on each other: one program writes them all.
-- New files are fine (an extracted component, a variant of one): put them where the app keeps its components, in its own style, and import them where they render.
-- A sign-in that may not write a frame's code (its edit is refused) says so to the person, with what lifts it (the refusal says), and asks whether they want Dessn's design agent to make the change: `dessn_design_send({ target: <page or frame link>, message, edit? })`, a tool of its own because it is the person's call (it runs 3 to 10 minutes); `canvas.designStatus({ runIds })` follows it in a program. One run makes several frames, so the variations of one ask go in one run.
-- An empty, error or loading state of an app whose data is in its code (a list in a component, a sample file) is an edit to the copy: its data or a branch, seconds. Data the app fetches is a mock you write in its `dessn.mocks/`.
+- An edit changes only the differing lines; several edits to one file land only if every `oldString` matches. A miss writes nothing and answers the nearest lines (`near`), so retry without a read. `f.files.write(path, content)`: a new file or a rewrite.
+- The answer is the build: `status: 'landed'` with `stages` (written, built, pictured), or the errors to fix. `canvas.screenshot({ frameId })` in the same program waits for the edit's picture.
+- Frames fit their pages by themselves: a copy made without a height takes its page's height after each write (at most 11,000 px).
+- An edit takes about 5 to 15 s with build and picture; a 300-line file written out costs about half a minute of output, an edit a second or two. One program can write every copy.
+- New files (an extracted component, a variant of one) go where the app keeps its components, in its style.
+- If your edit is refused, tell the person what lifts it (the refusal says) and offer Dessn's design agent: `dessn_design_send({ target: <page or frame link>, message, edit? })`, a tool of its own as it is their call (3 to 10 minutes; `canvas.designStatus({ runIds })` follows it). One run makes several frames: one ask's variations, one run.
+- An empty, error or loading state whose data is in the app's code (a list in a component, a sample file) is an edit to the copy, seconds; data it fetches is a mock in its `dessn.mocks/`.
 
 ### When the mock data has to act
 
 <!-- dessn:mock-data -->
-A designer clicks around the preview as if it were the product. The app's
-main actions must work against the mock data, through the mocking layer's
-collections:
+A designer clicks the preview as if it were the product, so its main actions work on the mock collections:
 
-- send or post appends the row; a chat or assistant UI also gets a
-  plausible mock reply appended, streamed in the app's own format when the
-  app streams;
-- create inserts, edit updates, delete removes, and toggles (star, archive,
-  done, read) persist on the row;
-- the query behind the list or thread reads the same collection, so the UI
-  updates: HTTP apps refetch through their own cache, Convex and Zero re-push
-  when a collection changes, and a `mock.ws` handler sends what changed.
+- send or post appends the row; a chat or assistant UI also gets a plausible mock reply appended, streamed in the app's own format when it streams;
+- create inserts, edit updates, delete removes, toggles (star, archive, done, read) persist on the row;
+- the list's query reads the same collection, so the UI updates: HTTP apps refetch through their cache, Convex and Zero re-push on a change, a `mock.ws` handler sends it.
 
-A collection (`mock.data(name, rows)` in a data file, `collections.<name>`
-inside Convex, GraphQL and tRPC handlers) has `all()`, `get(id)`,
-`where(fields)`, `insert(row)`, `update(id, patch)`,
-`upsert(id, create, patch?)` and `remove(id)`. `insert` assigns no id, so set
-one; ids compare with `===`, and route params are strings. Each call's
-arguments, answer and what it re-renders: dessn-mocks' `references/mock-api.md`,
-"Collections". An HTTP handler receives `{ url, params, options }` and has
-nothing else to read (no `body` or `request`): the request body is `options.body` (a string for
-JSON), the headers `new Headers(options?.headers)`, the query `new URL(url,
-location.origin)`; a handler with a status, and a GraphQL operation's handler (variables in, the operation's `data` out, wrapped by the engine), are in dessn-mocks' `references/authoring-contract.md`.
-Return what the caller reads (read its code).
+A collection (`mock.data(name, rows)` in a data file, `collections.<name>` in Convex, GraphQL and tRPC handlers) has `all()`, `get(id)`, `where(fields)`, `insert(row)`, `update(id, patch)`, `upsert(id, create, patch?)`, `remove(id)`. `insert` assigns no id, so set one; ids compare with `===`, and route params are strings. Arguments, answers and what re-renders: dessn-mocks' `references/mock-api.md`, "Collections". An HTTP handler gets `{ url, params, options }` and nothing else (no `body` or `request`): the body is `options.body` (a string for JSON), headers `new Headers(options?.headers)`, the query `new URL(url, location.origin)`; a handler with a status, and a GraphQL operation's handler (variables in, the operation's `data` out, wrapped by the engine), are in dessn-mocks' `references/authoring-contract.md`. Return what the caller reads (read its code).
 
 ```ts
 import { defineMock, mock } from '@dessn/mocking'
@@ -176,63 +154,46 @@ export default defineMock({ behaviors: [
 ] })
 ```
 
-A streaming reply returns `new Response(stream)` with the app's content
-type (`text/event-stream`, the AI SDK's stream) and the chunk format its
-parser reads, and inserts the finished reply into the collection so the
-reopened thread shows it. Avoid static fixtures that ignore writes (a
-`{ ok: true }` that leaves the rows unchanged) and hand-edited UI state (a
-patched component, a hard-coded extra message). Full shapes:
-dessn-mocks' `references/authoring-contract.md` (HTTP, Convex, WebSocket),
-dessn-mocks' `references/scaffolding.md` (GraphQL, tRPC) and dessn-mocks' `references/chat-replies.md`
-(a chat on the AI SDK's `useChat`: the streamed reply, tool parts, a seeded
-conversation, and states from data and the URL rather than scripted clicks).
+A streaming reply returns `new Response(stream)` with the app's content type (`text/event-stream`, the AI SDK's stream) and the chunk format its parser reads, and inserts the finished reply so the reopened thread shows it. No fixtures that ignore writes (a `{ ok: true }` leaving rows unchanged), no hand-edited UI (a patched component, a hard-coded message). Full shapes: dessn-mocks' `references/authoring-contract.md` (HTTP, Convex, WebSocket), dessn-mocks' `references/scaffolding.md` (GraphQL, tRPC), dessn-mocks' `references/chat-replies.md` (an AI SDK `useChat` chat).
 
 A mock that signs or decrypts something makes the pair it needs when it runs
 (`crypto.subtle.generateKey`) and keeps none written in its files.
 
-Mock media stays light: `/__dessn/media/silence.wav?seconds=<length>` is a
-silent WAV of any length served by the engine (and on published pages), so a
-player shows the recording's real duration while nothing is stored; a video is
-a clip of a few seconds, looped. A page's pictures or fonts go in the app's
-public folder, referenced by URL, not inlined as `data:` URLs: an edit to a
-product file is saved as a patch of its whole size (12-04: 430 MB of mock WAVs
-in one Library, a 72.5 MB index.html patch in another). A write that leaves a
-file of 5 MB or more says so in its `note`.
+Media stays light: `/__dessn/media/silence.wav?seconds=<length>` is a silent WAV of any length (engine-served, published pages too) giving a player its real duration; a video is a looped clip of a few seconds. Pictures and fonts go in the app's public folder by URL, not as `data:` URLs (an edited product file is saved as a patch of its whole size). A write leaving a file of 5 MB or more says so in its `note`.
 <!-- /dessn:mock-data -->
 
 ## Inspiration boards: references beside your design
 
 When the person wants ideas from other sites ("an inspiration board for a pricing page", "put a few good onboarding flows next to ours"):
 
-- **Capture them as references.** A program opens only the app's own pages, so this one is a tool call: `dessn_files_write({ at: { site: ['https://…', …], page }, key })` on the person's page, a frame per site in a row, each a static picture of that page as it is now, named `Reference · <site>` with its address in a caption. Pick 3 or 4 public pages that open without a sign-in; at most 3 capture at once (a fourth answers `waiting` with when to send the same call again). Only your own agent on your own computer captures sites.
-- **Read them, don't copy them.** Picture each reference (`canvas.screenshot({ frameId })`, several in one program) and see what works: the layout and hierarchy, the type scale and weights, the colour and contrast, how density and emphasis guide the eye. Then design your own frame beside them (a copy of the app's surface, sections 2 and 3) in the app's own components and tokens. Never paste a reference's markup, copy, logos, brand colours or pictures into the design.
+- **Capture them as references** with a tool call (a program opens only the app's pages): `dessn_files_write({ at: { site: ['https://…', …], page }, key })` on the person's page, a frame per site in a row, each a static picture named `Reference · <site>` with its address in a caption. 3 or 4 public pages that open without a sign-in; 3 capture at once (a fourth answers `waiting` with when to resend). Only your own agent on your own computer captures sites.
+- **Read them, don't copy them.** Picture each (`canvas.screenshot({ frameId })`) for its layout and hierarchy, type, colour and contrast, density and emphasis, then design your own frame beside them (a copy, sections 2 and 3) in the app's components and tokens, never pasting a reference's markup, copy, logos, brand colours or pictures.
 - **Say what you took**, per reference, in its frame's caption or your reply.
 
 ## A design-system page inside the app
 
-A page of the design system on the board is skill **dessn-design-system**: five sections of values and real frames of the app. When the person asks for one inside the app, it is a frame like any design: a copy of a Library surface at a new route (`route: '/design-system'`, section "A new design" below), so its specimens are the app's own classes and components rendering live, which drawn boxes can only describe. The person can press Play and use them (a button's hover, a tab, the dialog). A sheet rendered on your computer and uploaded as a picture shows none of that and stops matching the code at its next change; an HTML frame is drawn and never plays, for visuals (an OG image, a deck). A big system reads better as a few sheets (colour and type, then components by family) side by side than one very tall one. What reads well, top to bottom at 1440 wide:
+A page of the design system on the board is skill **dessn-design-system**. One inside the app is a copy at `route: '/design-system'` ("A new design" below): its specimens are the app's own classes and components, live, and they play (a hover, a tab, the dialog); an uploaded picture or an HTML frame plays nothing and goes stale. A big system reads better as a few sheets side by side (colour and type, then components by family) than one tall one. Top to bottom at 1440 wide:
 
-- **Colour by role**: every colour that carries a role, one swatch each: ground, surfaces, ink, heading and muted ink, each line colour (a border and a divider are two), the accent and its hover, the selected state, each status with its tint, a progress bar and its track. Labelled with its role, the code's name for it (a variable, or the selector and property that use it) and its hex. A plain-CSS app's roles are where its stylesheet uses each value (`color` on `:root` is the ink, `background` on `.primary` the accent). Sixty small swatches read as a dump of the stylesheet; a role left out reads as a gap.
-- **Type**: each size as a line of real text at that size, with its selector, size, weight and line height.
-- **Spacing and radii**: a bar per step, a corner per radius, with their values.
-- **Components** in their states from the app's own markup and classes (a button default, hover and disabled; tabs with one active; a card, a tag, a field, the dialog), each labelled with its class.
-- Readable at a glance, as reviewers judge it: labels about 14 px (values in the code's mono at 13), swatches of 120 to 160 px, five or six to a row, room between sections; a sheet is also seen smaller, on the board. Then a full-size picture of the frame (`canvas.screenshot({ frameId, fullPage: true })`) and the board at fit (`canvas.viewBoard({})`).
+- **Colour by role**: one swatch per colour with a role: ground, surfaces, ink, heading and muted ink, each line colour (border and divider are two), the accent and its hover, the selected state, each status with its tint, a progress bar and its track. Each labelled with its role, its name in the code (a variable, or the selector and property using it) and hex; in plain CSS, where the stylesheet uses the value (`color` on `:root` is the ink, `background` on `.primary` the accent). Sixty small swatches read as a dump; a missing role as a gap.
+- **Type**: each size as a line of real text, with selector, size, weight and line height.
+- **Spacing and radii**: a bar per step, a corner per radius, with values.
+- **Components** in their states from the app's markup and classes (a button default, hover and disabled; tabs with one active; a card, a tag, a field, the dialog), each labelled with its class.
+- Readable small too: labels about 14 px (values in the code's mono at 13), swatches of 120 to 160 px, five or six a row, room between sections. Then a full-size picture (`canvas.screenshot({ frameId, fullPage: true })`) and the board at fit (`canvas.viewBoard({})`).
 
 ## 4. In the app's idiom
 
-- A refinement keeps the screen and improves one thing; a redesign may change layout. The controls, the copy and the data the person did not ask about stay where they are.
-- Three colour tweaks of one layout are one idea, not three alternatives. Directions or looks the person asks to leave the current style differ in type and palette too (below).
-- Build from the app's materials: its components with their props and variants, its classes, its tokens and repeated values, its icons and type scale. A value that isn't in the app comes from its scale (the next spacing step, a colour it already uses). Before writing new markup, `similar` tells you whether the app already has it.
-- Keep the screen's data as the app shows it. Mock or sample data changes only when the ask is about data (a long list, an empty state): unrequested edits to sample data are the change reviewers most often mark down.
-- One screen per frame, at the frame's own size (desktop frames are usually 1440 wide; a phone is 390 × 844, `viewport` in a screenshot). No device bezels or browser chrome drawn around it: the frame is the screen. Interactive stays interactive: buttons keep their handlers, links still go somewhere.
+- How far a change moves follows the ask ("Match the reach" above); three colour tweaks of one layout are one idea.
+- A value not in the app comes from its scale (the next spacing step, a colour it uses); check `similar` before writing new markup.
+- Keep the screen's data: change mock or sample data only when the ask is about data (a long list, an empty state); unrequested sample-data edits are what reviewers most often mark down.
+- One screen per frame at the frame's size (desktop usually 1440 wide; a phone 390 × 844, `viewport` in a screenshot), no device bezels or browser chrome. Buttons keep their handlers, links go somewhere.
 
 ## A new design, or a bold change
 
-When there's no screen to start from (a landing page, a new product's first screens) or the ask leaves the app's current look ("four genuinely different directions"), the design system decides less and your eye decides more. This skill's `references/taste.md` has the method; in short:
+With no screen to start from (a landing page, a new product) or an ask that leaves the current look ("four genuinely different directions"), your eye decides more than the design system. This skill's `references/taste.md` has the method; in short:
 
-- **A brief first**, where the person sees it (a comment on the frame, or your reply's first lines): what it's for and the one thing a reader should do, the mood in a word or two, a palette taken from something real (background, surface, ink, muted ink, one accent, as hex), a type scale (families, a size and line height per role) and a spacing step.
-- **A new screen (a landing page, a pricing page) is a copy at a new route**, not an HTML frame, so people can click and play it. Copy any frame of the app (`canvas.cloneFrame({ sourceFrameId, title, route: '/landing' })`), then write the page as new files plus the line that routes to them (`f.files.write`, `f.files.edit`). The app's global styles reach the page (rules on `body`, `header`, `main`), so scope its CSS under a root class and look for leaks in the first picture. Writing it yourself takes seconds a write; the design agent, if you ask it instead, takes minutes.
-- **One visual group per program** (the hero, then features, then pricing), each ending on `canvas.screenshot({ frameId })`, so you look at each picture before writing the next.
+- **A brief first**, where the person sees it (a comment or your reply's first lines): purpose and the one thing a reader should do, a mood, a palette from something real (as hex), a type scale and a spacing step.
+- **A new screen (a landing or pricing page) is a copy at a new route**, not an HTML frame, so it plays: `canvas.cloneFrame({ sourceFrameId, title, route: '/landing' })` from any frame, then the page as new files plus the line routing to them. The app's global styles (rules on `body`, `header`, `main`) reach it: scope its CSS under a root class and check the first picture for leaks.
+- **One visual group per program** (hero, features, pricing), each ending on `canvas.screenshot({ frameId })`.
 - **Look at each frame full size** (section 5): spacing on one step, one type size per role, body text at 4.5:1 contrast or more, nothing cut off.
 <!-- dessn:directions -->
 - **Directions side by side**, each named for its idea. A direction picks what the page puts first (the greeting, one project in focus, the work by status, the numbers, the next deadline) and how the page is organised around it (a ledger, lanes by status, one focus beside a queue, a bento, a console of gauges), and its type and palette follow from that idea. Its sections follow from what leads, so the original's top bar, header block (its greeting, its line and its main button) and section order stay only in a direction that chose them; one direction of a set may keep the original's skeleton, as the baseline the others are compared with. A brief each before the writes (the idea in a line, what leads, the layout, a mood, a palette from a scene of its own, a type family or pairing of its own), on the app's same data and working controls; each rewrites the page's markup for its own structure and restyles the app's components inside it. Each direction is named for its idea in its frame's title ("Ledger") and says the idea in a line in its caption ("Every project in one ruled register, newest first": `canvas.captionFrame`, in the program that makes the copies), so the board reads without the chat. On Dessn's comparisons (11-01 to 11-03) reviewers chose the sets whose directions led with different things over sets that kept the original's opening and section order in new type and colour ("they read as re-skins"), and they read each direction's idea above its frame. After the writes, a `frames` screenshot of the set: its `looks` says, as rendered, which share a face, an accent, a layout, a top bar or a card, and, against the frame they were copied from, which keep its lead, the order of its headings, its top bar or its cards; each picture's `issues` says a face it draws in a fallback and where its content leaves an empty band.
@@ -240,29 +201,27 @@ When there's no screen to start from (a landing page, a new product's first scre
 
 ## 5. Check against pictures
 
-End each program that writes on `canvas.screenshot({ frameId })` for each frame it changed: each picture comes back beside the answer, full size. A board picture (`canvas.viewBoard({})`) draws the whole board small (four desktop frames side by side come out about 300 px wide each, too small to read text or see an overflow), so look at frames for detail and at the board for the set. Look at each as the person will:
+End each writing program on `canvas.screenshot({ frameId })` per changed frame. A board picture (`canvas.viewBoard({})`) shows four desktop frames about 300 px wide each, too small for text or overflow: frames for detail, the board for the set. Look as the person will:
 
-- Does it build and render (no error overlay, no build error in the edit's answer)?
-- Does it show the idea, at a glance, as named?
-- Is anything broken: text overflowing, a part cut off at the bottom, a layout that collapsed, an element that moved that you did not mean to move?
-- Up close, where the change is small: `canvas.screenshot({ frameId, region: { x, y, w, h } })` is a close-up of that part of its page.
-- Does what it does work: a hover, a menu, a flow. `const page = await f.preview.open({ route })`, then `page.click({ text })`, `page.hover`, `page.type({ text, value })`, `page.press({ key })`, each answering what it changed (`outcome`), and `page.screenshot({})` where you want to see it; `page.close({})` at the end. A press's `unmocked` names a request it sent that no mock answers: a handler in `dessn.mocks/` makes that control work. A state pinned open by a URL switch shows the state, not that a press gets there.
-- Is it plainly the same app: for a variation or a state, the same type, colours, components and spacing; for a direction, the same data and working controls, led by its own idea in its own layout, type and palette?
+- Does it build and render (no error overlay), and show the idea at a glance, as named?
+- Anything broken: text overflowing, a part cut off at the bottom, a collapsed layout, an element moved by accident?
+- Close up where the change is small: `canvas.screenshot({ frameId, region: { x, y, w, h } })`.
+- Does it work? `const page = await f.preview.open({ route })`, then `page.click({ text })`, `page.hover`, `page.type({ text, value })`, `page.press({ key })`, each answering what changed (`outcome`); `page.screenshot({})` to see, `page.close({})` at the end. A press's `unmocked` names a request no mock answers: a handler in `dessn.mocks/` makes that control work. A state pinned open by a URL switch doesn't show that a press gets there.
+- Is it plainly the same app: a variation or state keeps the type, colours, components and spacing; a direction keeps the data and working controls, led by its own idea, layout, type and palette?
 
-Fix what is wrong with another edit to that copy, then look again. A board is judged by what is on it: a piece the brief names (a fallback, a phone, the way back) that has no frame reads as not built, and a path it names that no `page` press has run reads as untested.
+Fix with another edit and look again. The board is judged by what is on it: a piece the brief names (a fallback, a phone, the way back) with no frame reads as not built, a path no `page` press has run as untested.
 
 ## Done means
 
-- The original is unchanged; each variation or state is its own named copy beside it, in a row with the same top edge, with one title over the row and a caption under each.
-- Each uses the app's own components, classes and tokens (you can name which), and builds without errors.
-- Each frame fits its content, and its picture shows its idea.
-- Nothing else is on the board: a copy you worked in, or one no variation needs, comes off it (`canvas.deleteNodes`), and every caption says what a person sees, never a file, a URL parameter or how the frame was built.
-- A flow's steps play on: from each step's frame, its next control (pressed with `page.click`) reaches the next step, with no `unmocked` request left.
-- Your reply names the page and each frame you made, and says in a line what each frame tries and why, and anything you could not verify. Show them in the chat (`dessn_show`); a link only for someone already on that page in Dessn, or where the chat can't show it.
+- The original unchanged; each variation or state a named copy beside it, top edges aligned in a row, one title over the row, a caption under each.
+- Each uses the app's own components, classes and tokens (you can name which), builds without errors, fits its content, and its picture shows its idea.
+- Nothing else on the board: working or unneeded copies come off (`canvas.deleteNodes`); captions say what a person sees, never a file, a URL parameter or how the frame was built.
+- A flow's steps play on: each step's next control (`page.click`) reaches the next, no `unmocked` request left.
+- Your reply names the page and each frame, what each tries and why, and what you couldn't verify; show them with `dessn_show` (a link only for someone already on that page in Dessn, or where the chat can't show it).
 
 ## When someone is there to ask
 
-A design run (dessn_design_send) is Dessn's design agent working for 3-10 minutes as the person: it is for when they ask for that agent; any other ask is yours to do in programs. Worth checking with them first: writing a frame on a page others use (rather than a copy) and deleting anything. Working unattended, take the reversible path (copies beside the original on the person's page, your own direct edits) and say what you chose.
+A design run (dessn_design_send) is Dessn's design agent working 3-10 minutes as the person, for when they ask for it; anything else you do in programs. Ask before writing a frame on a page others use (not a copy) or deleting anything; unattended, take the reversible path and say what you chose.
 
 Every method with what it takes: `codemode.describe()` in a program, `codemode.describe()` in a program.
 
@@ -270,11 +229,11 @@ Every method with what it takes: `codemode.describe()` in a program, `codemode.d
 
 The parts a job needs, each in this skill's `references/`:
 
-- `references/board.md`: how a board is laid out and checked, in Dessn's own design agent's words (the same text its prompt reads): what goes on a page and where, states and variants side by side, titles, section heads, captions and notes, frames fitted to their content, and a look at the whole page before it is done.
-- `references/real-ui.md`: an existing app's real UI changed in a frame, step by step: find the screen and the code behind it, write the change in a copy, check its build and picture, put it beside the original.
-- `references/design-system.md`: the app's own parts for a job (`project.designSystem`: its components with file, line, props and uses, its tokens by role, its patterns), and a page that shows the design system.
-- `references/taste.md`: a new design or a bold change, where the app's design system decides little: a brief, a group at a time, directions side by side, a look at each picture.
+- `references/board.md`: a board's layout and check, in the design agent's own words (titles, heads, captions, notes, fitted frames).
+- `references/real-ui.md`: changing an existing app's real UI in a frame, step by step.
+- `references/design-system.md`: all of `project.designSystem`, and a page showing the design system.
+- `references/taste.md`: a new design or a bold change: a brief, a group at a time, directions side by side.
 - `references/astro-svelte.md`: an Astro site or a Svelte app.
-- `references/config-and-keys.md`: `dessn.config.*` and `.env*` in a frame (what a write of one restarts, and what its answer says), and where a key goes: a browser key in `dessn.config.ts` `env`, never in the app's code, and a server private value never in a frame.
+- `references/config-and-keys.md`: `dessn.config.*` and `.env*` in a frame (what a write restarts and answers), and where a key goes: a browser key in `dessn.config.ts` `env`, never in the app's code; a server private value never in a frame.
 
 Where the sample data lives and what a change to it reaches: skill **dessn-mocks**, the one Dessn's design agent reads.

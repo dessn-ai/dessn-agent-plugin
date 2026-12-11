@@ -5,13 +5,11 @@ description: macOS surfaces of an Electron app, drawn from its real main-process
 
 # macOS surfaces of an Electron app
 
-An Electron app has two halves. The renderer (its web UI) shows in ordinary frames. The main process builds the macOS surfaces: `new Tray`, `Menu.buildFromTemplate`, `tray.setContextMenu`, `new Notification`, `dialog.showMessageBox`, `app.dock`, `new BrowserWindow({ titleBarStyle, frame, vibrancy, ... })`. Dessn runs the app's REAL main-process code in the sandbox under a recording `electron` module, replays a **scenario** (a list of steps that moves the app into one state), and draws what it built as a pixel-faithful macOS replica. Edits to main-process code or to a scenario re-capture in about 50 ms and the frames update live, like any other edit.
-
-Nothing here is a mock-up you draw by hand: the menu items, titles, notification text and window options come from the app's code. To change what a surface shows, change that code, or change the scenario that puts the app into the state.
+An Electron app's renderer (web UI) shows in ordinary frames; its main process builds the macOS surfaces (`new Tray`, `Menu.buildFromTemplate`, `tray.setContextMenu`, `new Notification`, `dialog.showMessageBox`, `app.dock`, `new BrowserWindow({ titleBarStyle, frame, vibrancy, ... })`). Dessn runs that real code under a recording `electron` module, replays a **scenario** (steps into one app state) and draws a pixel-faithful macOS replica, recaptured ~50 ms after an edit. Nothing is hand-drawn: change the code or the scenario.
 
 ## First: does this sandbox draw them?
 
-Only some engines draw OS surfaces, and only for an Electron app. Before anything else in this skill, ask the sandbox, from a page of the app (a frame's `f.preview.open({})`, or `sandbox.preview.open({ route: '/' })`):
+Only some engines draw them, for Electron apps. Ask first, from a page of the app (`f.preview.open({})` or `sandbox.preview.open({ route: '/' })`):
 
 ```js
 const page = await sandbox.preview.open({ route: '/' })
@@ -21,8 +19,8 @@ for (let i = 0; plan?.status?.state === 'starting' && i < 20; i++) { await new P
 return Array.isArray(plan?.frames) ? { os: plan.status, frames: plan.frames.length } : { os: false }
 ```
 
-- `{ os: false }` (a 404, the app's own page, no JSON): this sandbox draws no OS surfaces. Stop reading this skill and say nothing about them to the person: no OS frames, no macOS surfaces, no scenarios, no `/__dessn-os`, no Appearance menu, nothing under `dessn/os/`. Handle the request as ordinary work on the app (a main-process change is still a code change; its renderer pages are still frames).
-- `os.state: 'ready'`: everything below applies. `'failed'`: the engine runs the main process and it would not boot; read `os.message` and "When the app won't boot" in `references/scenarios.md` before placing or promising any OS frame.
+- `{ os: false }` (a 404, the app's page, no JSON): none here. Stop reading; tell the person nothing of OS frames, macOS surfaces, scenarios, `/__dessn-os`, Appearance or `dessn/os/`; do it as ordinary app work.
+- `os.state: 'ready'`: read on. `'failed'`: main won't boot; read `os.message` and "When the app won't boot" (`references/scenarios.md`) before placing or promising an OS frame.
 
 ## OS frames
 
@@ -34,29 +32,29 @@ An OS frame is an ordinary frame whose route is the OS document:
 
 | Param | Values | Default |
 |---|---|---|
-| `scenario` | a scenario id: a file `dessn/os/scenarios/<id>.json` under the app root, or `boot` (the app just launched, no steps; always exists) | `boot` |
-| `view` | which surface of that state the frame shows (table below) | `desktop` |
+| `scenario` | a scenario id (`dessn/os/scenarios/<id>.json`), or `boot` (just launched, no steps, always there) | `boot` |
+| `view` | the state's surface (below) | `desktop` |
 | `macos` | `26` (Tahoe) or `27` | `26` |
 | `dark` | `0` light, `1` dark | `0` |
 
 | `view` | Shows |
 |---|---|
-| `menubar` | the menu bar across the top of the screen, with the tray icon and its title |
-| `menubar:tray` (`menubar:tray:1` for a second tray) | the menu bar with the tray's menu open under its icon |
-| `menubar:panel` (`menubar:panel:<windowId>`) | the menu bar with the app's own frameless panel window open under its tray icon (a custom "menu-bar panel") |
-| `menubar:app:<i>` | the menu bar with the app menu at index `i` open (`1` is the first after the app-name menu) |
-| `menu:tray`, `menu:dock`, `menu:app`, `menu:window:<id>`, `menu:popup:<n>` | one menu on its own |
-| `notification` (`notification:<id>`) | the newest notification shown (or that one), as a banner |
-| `dialog` (`dialog:<id>`) | the newest message box, as an alert, or as a sheet on its parent window |
-| `window` (`window:<id>`) | an app window: its chrome (traffic lights at the app's `trafficLightPosition`, titlebar style, material) around its renderer route |
-| `dock`, `dock:menu` | the dock with the app's tile and badge, optionally with its dock menu |
-| `desktop` | everything at once: wallpaper, menu bar, windows, notifications, dock |
+| `menubar` | menu bar, tray icon and title |
+| `menubar:tray` (`menubar:tray:1` for a second tray) | menu bar, tray menu open under the icon |
+| `menubar:panel` (`menubar:panel:<windowId>`) | menu bar, the app's frameless panel open under the tray icon |
+| `menubar:app:<i>` | menu bar, app menu `i` open (`1`: first after the app-name menu) |
+| `menu:tray`, `menu:dock`, `menu:app`, `menu:window:<id>`, `menu:popup:<n>` | one menu alone |
+| `notification` (`notification:<id>`) | newest notification (or that one), a banner |
+| `dialog` (`dialog:<id>`) | newest message box, an alert or a sheet on its parent window |
+| `window` (`window:<id>`) | an app window's chrome (traffic lights at `trafficLightPosition`, titlebar style, material) around its renderer route |
+| `dock`, `dock:menu` | dock with the app's tile and badge, optionally its menu |
+| `desktop` | all: wallpaper, menu bar, windows, notifications, dock |
 
-The params are part of the frame's identity: two frames of one scenario and view in light and dark are two frames with two pictures. A frame changes appearance with `f.setRoute(route)` (same route, other `macos`/`dark`), or a person picks it from Appearance in the frame's right-click menu.
+Params are the frame's identity: light and dark are two frames. `f.setRoute(route)` (other `macos`/`dark`) or the frame's right-click Appearance switches one.
 
 ## Read what the app built
 
-The OS document serves the captured snapshot as JSON. Read it from the frame's page, never by guessing from source:
+Read the captured snapshot (JSON) from the frame's page, not the source:
 
 ```js
 const f = await canvas.frame('<frameId>')
@@ -74,24 +72,24 @@ return {
 }
 ```
 
-Every surface and every menu item carries `source: { file, line, call }`: the file (app-root relative) and line of the call that built it, and for a menu item the line of its template entry. That is where an edit goes. A label built at runtime (`` `Downloading v${v} (${pct}%)` ``) has its template's line; follow the value back from there.
+Every surface and menu item has `source: { file, line, call }` (app-root relative; an item's is its template entry): edit there. A runtime label (`` `Next: ${title} in ${mins}m` ``) points at its template; follow the value back.
 
-`diagnostics.errors` says when the main process failed to boot or a step threw; `stubbedModules` lists native addons and services the capture replaced. An empty tray list with errors is a capture problem to read, not "the app has no tray". The snapshot's `menuItem.path` (`"4/1"`) is the address a `menu` step takes.
+`diagnostics.errors`: main failed to boot or a step threw; `stubbedModules`: addons and services the capture replaced. No trays plus errors is a capture problem. `menuItem.path` (`"4/1"`) is a `menu` step's address.
 
 ## Change a surface
 
-- **A label, an item, an order, a submenu, an accelerator, a checkbox:** edit the menu template at its `source` line. Keep the app's own structure (its builder functions, its i18n calls). The frame re-captures by itself; look at it with `page.screenshot({})`.
-- **The tray title** (the text beside the icon): the `tray.setTitle(...)` call or the formatter that feeds it.
-- **A notification's text or actions:** its `new Notification({...})` options. Many apps draw their own notification as a frameless window instead: then it is a window (`windows[]` with `chrome.frame: false`) and its content is a renderer route; design that route.
-- **A dialog:** its `dialog.showMessageBox({ message, detail, buttons, defaultId, cancelId })` options.
-- **Window chrome:** the `new BrowserWindow({...})` options: `titleBarStyle`, `trafficLightPosition`, `vibrancy`, `backgroundColor`, `frame`, `transparent`, size. The window's CONTENT is its renderer route: design it in its own frame as usual.
-- **A whole new design of a tray menu** that a native menu cannot express (rows with buttons, two columns, a live meeting card, a scrolling agenda): build a custom panel. Read `references/tray-panel.md`.
+- **A label, item, order, submenu, accelerator or checkbox:** the menu template at its `source` line, in the app's structure (builders, i18n calls); then `page.screenshot({})`.
+- **The tray title** (beside the icon): `tray.setTitle(...)` or its formatter.
+- **A notification's text or actions:** `new Notification({...})`; one the app draws as a frameless window (`windows[]`, `chrome.frame: false`) is its renderer route.
+- **A dialog:** `dialog.showMessageBox({ message, detail, buttons, defaultId, cancelId })`.
+- **Window chrome:** `new BrowserWindow({...})`: `titleBarStyle`, `trafficLightPosition`, `vibrancy`, `backgroundColor`, `frame`, `transparent`, size; its content, a renderer route, is its own frame.
+- **More than a native menu can show** (buttons in rows, two columns, a live card): a custom panel, `references/tray-panel.md`.
 
-Edits to main-process code are product edits, in the files the app already has: no Dessn-only copies of menus, no `if (dessn)` branches. A frame's handoff then shows the real change.
+Edits go in the app's own files: no Dessn-only menu copies, no `if (dessn)` branches.
 
 ## Show a new state: scenarios
 
-A state the app reaches at runtime (a meeting starting, recording, an update downloading, signed out) is a scenario: `dessn/os/scenarios/<id>.json` under the app root. It replays steps against the app's own code: it clicks the app's tray, calls its IPC handlers, fires its events and advances a virtual clock. The app then builds that state's surfaces with its own logic. Read `references/scenarios.md` before writing one. In short:
+A runtime state (a meeting starting, recording, an update ready, signed out) is a scenario, `dessn/os/scenarios/<id>.json` under the app root: steps (tray clicks, IPC, events, a virtual clock) through the app's own code. Its fields, steps and stubs: `references/scenarios.md`. In short:
 
 ```json
 {
@@ -107,21 +105,20 @@ A state the app reaches at runtime (a meeting starting, recording, an update dow
 }
 ```
 
-- Drive the state through the app's own entry points, in this order of preference: its IPC channels (`invoke` / `send`, the same ones the renderer uses: `snapshot.ipc` lists them), its menus (`menu`), app and power events, the clock (`advance`), and only then a stub for a native addon or a service (`stubs`). Never a step that pokes a variable the app does not expose.
-- A scenario is data: changing which meeting is next, its title or its time is a change to the scenario's stubs or clock, not to the app.
-- Save the file, then open a frame of it. A scenario whose steps throw shows the error in `diagnostics.errors` with the step's index.
-- The scenario's title is what designers see on the canvas ("In a meeting"): plain words for the state, never the mechanism.
-- The renderer content inside an OS frame (a panel's or a window's route) gets the scenario in its URL as `dessn_scenario=<id>`. Mocks that must match the main-process state (the panel shows "Now transcribing…" while the tray says recording) read it (skill **dessn-mocks**: state from the URL).
+- Drive it through the app's entry points, in order: IPC (`invoke` / `send`; `snapshot.ipc` lists the channels), menus (`menu`), app and power events, the clock (`advance`), last a stub for a native addon or service (`stubs`). Never poke a variable the app doesn't expose.
+- A scenario is data: the next meeting, its title or time are its stubs or clock, not the app.
+- Save, then open its frame; a throwing step is in `diagnostics.errors` with its index.
+- An OS frame's renderer route (a panel's, a window's) gets `dessn_scenario=<id>` in its URL; mocks that must match main read it (skill **dessn-mocks**: state from the URL).
 
 ## Place frames
 
-For a design request, put OS frames on the destination page like any frame: `canvas.createFrame({ pageId, title, from: surface.source, route })` from the Library's OS surface of the same scenario (search `project.surfaces({ query: 'menu bar' })`), or `canvas.cloneFrame` from an OS frame already on the board. Then point it at a scenario or view with `f.setRoute(...)`. Name frames for what a designer sees: "Menu bar — In a meeting", "Tray panel — Transcribing", "Quit while recording".
+OS frames go on the design's page like any frame: `canvas.createFrame({ pageId, title, from: surface.source, route })` from the Library's OS surface (`project.surfaces({ query: 'menu bar' })`) or `canvas.cloneFrame` of one on the board, then `f.setRoute(...)`. Name them for what a designer sees ("Menu bar — In a meeting").
 
-Exploring a redesign: make each option its own frame on one sandbox only when the options are scenarios of ONE design. Two different designs of the tray are two code changes, so they are two frames from two copies (`cloneFrame`), each with its own edit.
+Options on one sandbox are scenarios of one design; two tray designs, two copies (`cloneFrame`), an edit each.
 
 ### Library setup (the Library agent)
 
-For an Electron app whose sandbox answers the check above, the Library also gets its OS frames, in groups of their own after the product's pages. The engine plans a frame for each view (the tray menu or panel, a shown notification, a dialog, each visible window) of each scenario, named and sized for the surface, grouped per state ("macOS" for the app just launched, "macOS · In a meeting" for a scenario):
+Where the check passes, the Library gets OS frames after the product pages: one per view (tray menu or panel, notification, dialog, visible window) per scenario, named and sized for it, grouped per state ("macOS" at launch, "macOS · In a meeting"):
 
 ```js
 const pageId = '<the Surfaces page id>'
@@ -145,16 +142,16 @@ for (const view of chosen) {
 return placed
 ```
 
-- The plan lists every view of every scenario, so a view that looks the same in several (the same notification with another line of text, a window unchanged between two scenarios) is one surface: narrow `chosen` to the distinct designs before placing. Play cannot reach these states, which is why they are worth frames at all.
-- Write the scenarios first: `boot` alone shows only the launched app. A Library needs the states a designer would design for, the ones the app's tray, menus and notifications change with: usually 3 to 6 (signed out, idle with something upcoming, the app's main activity in progress, an update ready). Read the tray and menu builders to find what their content depends on, then write one scenario per distinct state (`references/scenarios.md`).
-- The plan follows the scenarios on disk: re-run it after writing them. A view that looks the same as in `boot` is left out, so a re-run after adding a scenario places only its new frames; `createSurface` is idempotent per route.
-- Check them as any page (`page.screenshot({})`, about four at a time): the tray menu open under its icon with the app's items, no capture error banner. A frame showing "main process failed to start" is a capture problem: read `diagnostics.errors`, then fix the scenario's stubs or `entry` (`references/scenarios.md`, "When the app won't boot").
-- Arrange: OS frames are of mixed sizes (a 900 × 600 menu-bar scene beside a 380 × 120 notification); `canvas.arrange` measures each, so give each scenario its own group or one "macOS" group with `columns: 4`.
+- The plan has every view of every scenario: narrow `chosen` to distinct designs (a notification with other text, an unchanged window: one each).
+- Write scenarios first (`boot` is launch): one per state the tray, menus and notifications show differently, usually 3 to 6 (signed out, idle with something upcoming, the main activity going, an update ready); the builders' inputs say which.
+- Re-run the plan after writing scenarios: views alike in `boot` are left out, so it places only new ones; `createSurface` is idempotent per route.
+- Check them (`page.screenshot({})`, ~4 at a time): the tray menu open with the app's items, no capture error; "main process failed to start": `diagnostics.errors`, then stubs or `entry`.
+- Arrange: sizes mix (a 900 × 600 menu-bar scene, a 380 × 120 notification); `canvas.arrange` measures each: a group per scenario, or one "macOS" group with `columns: 4`.
 
 ## Gotchas
 
-- Fonts: frames show the system font where the viewer has it (SF on a Mac) and Inter elsewhere, including in saved pictures. Don't set a font to "fix" an OS frame.
-- Images: a tray icon is the app's own template image (drawn as a monochrome mask, tinted by the menu bar). An icon that shows as an empty box was not found on disk at the path main computed; `trays[].image.exists` says so. Point main at the file in the repo, or build the asset the way the app's build does.
-- The capture never touches the network, child processes or the real OS: an app that waits for a server, a helper process or a permission before building its tray needs a stub for that one call (`references/scenarios.md`), never an edit that skips the wait in product code.
-- Don't edit `dessn/os/scenarios/*.json` to show something the code can't produce. If the design needs a surface the app doesn't build, that is a code change in main.
-- Clicks in a playing OS frame reach the app's real main process (a tray menu item runs its own handler), and the frame shows what that changed. Those clicks are not saved with the frame: a state worth keeping is a scenario, with the same click as a `menu` step.
+- Fonts: the viewer's system font (SF on a Mac), else Inter, as in saved pictures; don't set one to "fix" an OS frame.
+- A tray icon is the app's template image (a mask the menu bar tints). An empty box was missing at main's path (`trays[].image.exists`): point main at the repo's file, or build it as the app does.
+- A tray waiting on a server, helper or permission (the capture never reaches the network, child processes or real OS) needs a stub for that call, never product code skipping the wait.
+- A surface the app doesn't build is a change in main, never a `dessn/os/scenarios/*.json` edit.
+- Clicks in a playing OS frame hit main's real handlers, unsaved: keep a state as a scenario, the click a `menu` step.

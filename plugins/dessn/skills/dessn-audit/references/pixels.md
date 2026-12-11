@@ -1,18 +1,16 @@
 # Visible-pixel share
 
-Use this when a number on the board is how much of a page a colour paints: a palette change's ranking, light patches in a dark theme, or the old colour left over after an edit. It needs `run`, `pageOf` and `sweep` from measuring.md.
-
-Contents: Why pixels · The code · Measuring before you place · Reading the result · Limits
+For how much of a page a colour paints: a palette change's ranking, light patches in a dark theme, the old colour left after an edit. It needs `run`, `pageOf` and `sweep` from measuring.md.
 
 ## Why pixels
 
-Box areas overstate a colour, because children paint over it: one board summed the boxes of elements with a grey background and called a page 100% grey where 49% showed. Count the pixels in the page's picture that are exactly the colour instead. That counts only what is painted and visible, leaving out the white cards, text, borders and images on top.
+Box areas overstate a colour, as children paint over it (summed boxes once called a page 100% grey where 49% showed). Count the picture's pixels of exactly the colour: only what shows, not the cards, text, borders and images on top.
 
 ## The code
 
-`pixels` takes the page's picture as a lossless PNG (`page.screenshot({ png: true })`; a look's JPEG shifts colours) and `PIXELS` loads it into the page itself and counts it there: each colour's pixels, the elements that paint them, the colours one colour touches (`meets`), and the pixels at least as light as `bright` (a luminance from 0 to 1), whatever their colour. For each colour it returns the share of the page and the elements that paint most of it (`paintedBy`: selector, text, box and share).
+`pixels` takes the page's picture as a lossless PNG (`page.screenshot({ png: true })`; a look's JPEG shifts colours) and `PIXELS` counts it in the page: each colour's pixels and who paints them, the colours one colour touches (`meets`), and the pixels at least as light as `bright` (luminance 0 to 1), whatever their colour. Per colour it returns the page share and the elements painting most of it (`paintedBy`: selector, text, box and share).
 
-The picture goes to the page as its link, loaded in an `<img crossOrigin="anonymous">` (the app's own `fetch` may be mocked; an image load isn't), so its bytes never pass through the program: every call's arguments and answer go into the program's replay log, and one value over 1 MB fails the whole program with "…is too large to record durably".
+The page loads the picture by its link in an `<img crossOrigin="anonymous">` (the app's `fetch` may be mocked; an image load isn't), so its bytes never pass through the program: every call's arguments and answer go into the replay log, and one value over 1 MB fails the program with "…is too large to record durably".
 
 ```js
 const PIXELS = String.raw`async ({ url, colours = [], meets, bright, cell = 24 }) => {
@@ -79,11 +77,11 @@ const pixels = async (page, arg = {}) => {
 }
 ```
 
-Colours are hex as `TOKENS` returns them (`'#f4f4f4'`). An `rgb()` string matches nothing.
+Colours are hex as `TOKENS` returns them (`'#f4f4f4'`); an `rgb()` string matches nothing.
 
 ## Measuring before you place
 
-Measure every page before any frame goes up, so the frames are placed once and already ranked. Measure each route through the frame you build from: today's side from one frame of today's build, and the proposed side from the clone that carries the change (the kind file says how to make it). The two sides run together, two pages a side (a sweep's own pace); their pages are spread so that no more than two boot in one browser at a time. A route whose page or browser was lost is opened once more; a page that still fails on either side is reported rather than losing the pass.
+Today's side through one frame of today's build, the proposed side through the clone carrying the change (the kind file says how to make it). The sides run together, two pages each, no more than two booting in one browser at a time. A page still failing on either side after the sweep's retry is reported rather than losing the pass.
 
 ```js
 // routes: [{ name, route }]; todayId and cloneId are frame ids; OLD and NEW are hex.
@@ -101,17 +99,17 @@ For light patches in a dark theme, measure the dark pages with `{ bright: 0.8 }`
 
 ## Reading the result
 
-Read the result before you rank:
-- `size` is the frame's size, 1440 × 900 for a desktop frame. If it isn't, the page isn't at the frame's viewport, so open it again.
-- Today's share and the proposal's share should agree within about half a point. A bigger gap means the two sides differ in more than the change: a different build, different data or another route.
-- `remainder` is the old colour still showing in the proposal. A few hundredths of a percent inside text or buttons is anti-aliasing. A block with a real share is a place that won't follow the token, and its painter says where.
-- `paintedBy` names what to say in a caption ("the canvas", "the upload area") and gives a selector to point at. Check a pointer's `matches` before trusting the selector.
-- `meets` gives the neighbours for a swatch and for edge contrast, usually a white surface, a divider and a border. measuring.md shows how to name them.
+Before you rank:
+- `size` should be the frame's (1440 × 900 for desktop); otherwise the page isn't at the frame's viewport: open it again.
+- Today's and the proposal's shares should agree within about half a point; a bigger gap means the sides differ in more than the change (build, data or route).
+- `remainder`: the old colour still showing in the proposal. A few hundredths of a percent inside text or buttons is anti-aliasing; a block with a real share won't follow the token, and its painter says where.
+- `paintedBy` names what a caption says ("the canvas", "the upload area") and a selector to point at; check a pointer's `matches` before trusting it.
+- `meets` gives the neighbours for a swatch and edge contrast, usually a white surface, a divider and a border (measuring.md names them).
 
 ## Limits
 
-- This measures the first screenful, and the footnote should say so.
-- A colour at partial opacity, blended or in a gradient won't match exactly. A dialog's backdrop changes every pixel under it. Check once that a known chip reads back exactly.
-- A colour that paints few pixels, such as an accent on one button per page, a link or text, gives shares too small to rank pages by. Count the elements or characters that carry it instead (measuring.md, sections 4 and 5).
-- A tint of the colour (`bg-primary/10`, `color-mix`) is a different colour here. Count tints in code instead, and list them as "changes too, not in the pixel share".
+- It measures the first screenful; the footnote says so.
+- A colour at partial opacity, blended or in a gradient won't match exactly; a dialog's backdrop changes every pixel under it. Check once that a known chip reads back exactly.
+- A colour painting few pixels (one button's accent, a link, text) is too small to rank by: count what carries it (measuring.md, sections 4 and 5).
+- A tint (`bg-primary/10`, `color-mix`) is a different colour here: count tints in code, listed as "changes too, not in the pixel share".
 - A page that hasn't settled (a spinner, an entrance) is counted as it shows: `page.ready({})` or `page.snapshot({ until: { text } })` first.

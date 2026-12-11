@@ -1,53 +1,53 @@
 # Scenarios: one app state, replayed against the real main process
 
-A scenario is `dessn/os/scenarios/<id>.json` under the app root (the directory with the app's package.json and `dessn.config`). The id is the file name: lowercase words and hyphens (`in-meeting`, `update-downloading`). The engine boots the app's main process, lets it settle (it fires `ready` and runs about 3 s of virtual time, so boot timers and first polls run), then runs the steps in order. After every edit to a file main reads, or to the scenario, it runs again from the start.
+A scenario's file, under the app root (beside package.json and `dessn.config`), is named by its id: lowercase, hyphens (`in-meeting`). The engine boots main, settles it (`ready`, then `settleMs`) and replays the steps, again after any edit to it or a file main reads.
 
 ## Fields
 
 | Field | What it does |
 |---|---|
-| `id`, `title` | file name; what designers read on the canvas ("Update downloading") |
-| `description` | one line for the next person: what state, reached how |
-| `entry` | the main-process module to boot, app-root relative. Default: the main entry the engine found. See "When the app won't boot". |
-| `clock` | the virtual wall clock at boot, ISO. Countdowns ("in 6m", "12m left") and day headers ("Today", "Tomorrow") come from it. Pick a time that makes the state's labels read well, and keep it fixed. |
-| `timeZone` | the time zone main's dates format in (IANA, e.g. `Europe/London`); keep it with `clock` so "09:54" reads the same everywhere |
-| `settleMs` | virtual time run after `ready`, before the first step (default about 3 s): longer when the app polls slowly before building its tray |
-| `screen` | `{ width, height, scaleFactor, notch }`, default a 1512 × 982 MacBook Pro with a notch. Apps that shorten their tray title on a laptop screen read it. |
-| `dark` | the system appearance main sees (`nativeTheme.shouldUseDarkColors`). The frame's `dark` param is how it's drawn; set both when main reacts to it. |
-| `stubs` | `{ "<module>": "<app-root path of the stub module>" }`: replaces a module main imports. The key is an app module's app-root path (`main/calendar/events.ts`) or a package or addon specifier as main writes it (`keytar`, `./native/mic.node`). For native addons, SDKs and data sources only. |
-| `dialogAnswers` | answers to message boxes, in order: a button index or a button label. Unanswered boxes get their `cancelId`. |
-| `mediaAccess` | `systemPreferences.getMediaAccessStatus` answers: `{ "microphone": "granted", "screen": "denied" }` |
-| `rendererLocalStorage` | what main reads back from the renderer through `executeJavaScript('localStorage…')` |
-| `ipc` | what a window's renderer gets for `ipcRenderer.invoke(channel)` (and `sendSync`) in the preview: `{ "settings:get": { "autostart": true } }`. See "The renderer's IPC". |
-| `env` | environment variables main reads |
+| `id`, `title` | file name; canvas label: the state in plain words, not the mechanism ("Meeting in 5 minutes") |
+| `description` | a line: what state, reached how |
+| `entry` | main module to boot, app-root relative; default the found one ("When the app won't boot") |
+| `clock` | fixed ISO wall clock at boot, behind countdowns ("in 6m") and day headers ("Today"): pick one that reads well |
+| `timeZone` | IANA zone for main's dates (`Europe/London`), set with `clock` |
+| `settleMs` | virtual time after `ready`, before step one (default ~3 s): longer for slow polls |
+| `screen` | `{ width, height, scaleFactor, notch }`, default a 1512 × 982 notched MacBook Pro (tray titles shorten on a laptop) |
+| `dark` | appearance main sees (`nativeTheme.shouldUseDarkColors`); the frame's `dark` draws: set both when main reacts |
+| `stubs` | `{ "<module>": "<app-root path of the stub>" }`, keyed by app-root path (`main/calendar/events.ts`) or main's specifier (`keytar`, `./native/mic.node`); native addons, SDKs, data sources only |
+| `dialogAnswers` | message box answers in order (button index or label); else `cancelId` |
+| `mediaAccess` | `systemPreferences.getMediaAccessStatus`: `{ "microphone": "granted", "screen": "denied" }` |
+| `rendererLocalStorage` | main's `executeJavaScript('localStorage…')` reads |
+| `ipc` | `ipcRenderer.invoke(channel)` / `sendSync` answers in the preview: `{ "settings:get": { "autostart": true } }` (below) |
+| `env` | env vars for main |
 | `steps` | the replay (below) |
 
 ## Steps
 
 | Step | What it does |
 |---|---|
-| `{ "op": "advance", "ms": 60000 }` | runs timers and intervals for that much virtual time, instantly |
-| `{ "op": "trayClick", "tray": 0, "event": "click" }` | clicks the tray icon (`right-click`, `double-click`); apps that rebuild their menu on click do it here |
-| `{ "op": "menu", "target": { "tray": 0 }, "address": ["Quit Options", "Quit Completely"] }` | clicks a menu item by label path, or by index path `"5/1"` (`snapshot…items[].path`). Targets: `{ "appMenu": true }`, `{ "tray": n }`, `{ "dock": true }`, `{ "window": id }`, `{ "popup": n }`. Checkboxes and radios toggle first, as in Electron; role items act (`quit` runs the app's `before-quit` handlers). |
-| `{ "op": "invoke", "channel": "recording:start", "args": [] }` | calls an `ipcMain.handle` handler as the renderer would |
-| `{ "op": "send", "channel": "meeting:joined", "args": [{ "id": "m-1" }] }` | emits an `ipcMain.on` event as the renderer would |
-| `{ "op": "app", "event": "activate" }` | an app event (`activate`, `browser-window-focus`, `second-instance`, …) |
-| `{ "op": "power", "event": "resume" }` | a powerMonitor event (`suspend`, `resume`, `lock-screen`, `unlock-screen`) |
-| `{ "op": "dark", "value": true }` | flips the system appearance; main's `nativeTheme` `updated` handlers run |
-| `{ "op": "shortcut", "accelerator": "CommandOrControl+Shift+R" }` | presses a registered global shortcut |
-| `{ "op": "notification", "event": "action", "arg": 0 }` | acts on the newest notification shown: `click`, its action button `arg`, `close`, or `reply` with text |
-| `{ "op": "window", "id": 1, "event": "close" }` | a window event (`close`, `focus`, `blur`, `show`, `hide`, `resize`) |
-| `{ "op": "call", "module": "main/tray.ts", "export": "updateTrayMenu", "args": [] }` | calls an exported function of the app's own module (see below) |
+| `{ "op": "advance", "ms": 60000 }` | runs that virtual time's timers at once |
+| `{ "op": "trayClick", "tray": 0, "event": "click" }` | tray icon click (`right-click`, `double-click`); click-built menus build here |
+| `{ "op": "menu", "target": { "tray": 0 }, "address": ["Quit Options", "Quit Completely"] }` | item by label or index path `"5/1"` (`snapshot…items[].path`). Targets: `{ "appMenu": true }`, `{ "tray": n }`, `{ "dock": true }`, `{ "window": id }`, `{ "popup": n }`. Checkboxes and radios toggle first; roles act (`quit` fires `before-quit`) |
+| `{ "op": "invoke", "channel": "recording:start", "args": [] }` | an `ipcMain.handle` handler, as the renderer would |
+| `{ "op": "send", "channel": "meeting:joined", "args": [{ "id": "m-1" }] }` | an `ipcMain.on` event, likewise |
+| `{ "op": "app", "event": "activate" }` | app event (`browser-window-focus`, `second-instance`, …) |
+| `{ "op": "power", "event": "resume" }` | powerMonitor event (`suspend`, `lock-screen`, `unlock-screen`) |
+| `{ "op": "dark", "value": true }` | flips appearance (`nativeTheme` `updated` fires) |
+| `{ "op": "shortcut", "accelerator": "CommandOrControl+Shift+R" }` | a registered global shortcut |
+| `{ "op": "notification", "event": "action", "arg": 0 }` | newest notification: `click`, action button `arg`, `close`, `reply` with text |
+| `{ "op": "window", "id": 1, "event": "close" }` | window event (`focus`, `blur`, `show`, `hide`, `resize`) |
+| `{ "op": "call", "module": "main/tray.ts", "export": "updateTrayMenu", "args": [] }` | an exported function of the app's module (below) |
 
-Steps name trays by position (`"tray": 0` is the first tray the app made) and act on the newest notification when they name none. The `trayId`, `notificationId` and `menuId` numbers in a snapshot change whenever the app creates one more object, so never copy them into a step. A window step takes the `windowId` from the scenario's own snapshot so far.
+Trays go by position (`"tray": 0` first); no notification named means the newest. Snapshot `trayId`, `notificationId`, `menuId` shift as objects are made: keep them out of steps. A window step's `windowId` comes from the snapshot so far.
 
 ## The renderer's IPC
 
-A window's preview runs the window's own preload before the app, so what it exposes through `contextBridge` (Zubridge's handlers, an app's `window.api`) is on `window` as in Electron. Its `ipcRenderer.on` listeners hear what main sent that window during the capture of the frame's scenario (`boot` unless the URL has `dessn_scenario`): main's latest message on each channel. A Zubridge store starts with main's real state (the capture asks main's `zubridge:get-state` as each window). Main's handlers never run for someone viewing the preview: `invoke` answers from the scenario's `ipc` map (put shared answers in `_base.json`) and rejects without one, and `send` goes nowhere. A stub at `dessn/shims/native/<name>.ts` still wins over the preload's `window.<name>`.
+The preview loads the window's preload first: its `contextBridge` exposures (Zubridge's handlers, `window.api`) are on `window`. `ipcRenderer.on` hears main's last message per channel to that window in the frame's scenario (`boot` with no `dessn_scenario` in the URL); a Zubridge store starts from main's state (`zubridge:get-state`). Main's handlers never fire for viewers: `invoke` answers from the `ipc` map (shared in `_base.json`) or rejects; `send` goes nowhere. A stub at `dessn/shims/native/<name>.ts` beats the preload's `window.<name>`.
 
 ## Stubs
 
-A stub module has the exports main uses from the module it replaces, with the values the state needs. Keep stubs under `dessn/os/stubs/`, one per state when values differ, and only as deep as main reads:
+A stub exports what main reads of the module it replaces, as deep as it reads, with the state's values; in `dessn/os/stubs/`, one per state if values differ:
 
 ```ts
 // dessn/os/stubs/calendar-next-meeting.ts: stands in for main/calendar/events.ts in scenario "meeting-soon"
@@ -60,24 +60,24 @@ export async function upcomingEvents() {
 }
 ```
 
-- Prefer stubbing the narrowest module the state depends on (the calendar source, the mic-activity addon, the auth store), not the module that builds the tray: the tray's own code must run.
-- Fixture data is invented and coherent with the renderer's mocks (the same meeting titles, people and times the Library's screens show), so a tray and a window of one state agree.
-- Native addons (`*.node`), child processes, network and keychain calls are already inert under capture (`diagnostics.stubbedModules`, `sideEffects`). Stub one only when the state needs a value from it (the mic is active, a permission is granted).
+- The narrowest module (calendar source, mic addon, auth store), never the tray builder: its code must run.
+- Made-up data matching the renderer's mocks (meetings, people, times), so tray and window agree.
+- Native addons (`*.node`), child processes, network and keychain are inert already (`diagnostics.stubbedModules`, `sideEffects`): stub one only for a value the state needs (mic on, permission granted).
 
 ## When the app won't boot
 
-A large main process may not reach `ready` in a sandbox: it waits for a helper process, opens a database, or needs a service. `diagnostics.errors` names the phase (`bundle`, `eval`, `ready`, `step 3`) and the error.
+A large main may never reach `ready` (it waits on a helper, database or service); `diagnostics.errors` names the phase (`bundle`, `eval`, `ready`, `step 3`) and error.
 
-1. Missing value from a service or addon: stub that module (above).
-2. A wait that never ends (a helper's handshake, a login): stub the module that waits, so it answers at once.
-3. Still no: boot a smaller entry. Set `entry` to the module that builds the surfaces (`main/tray.ts`), and drive it with `call` steps, using the app's own functions with the arguments its main entry would pass:
+1. A value missing from a service or addon: stub that module.
+2. An endless wait (a helper's handshake, a login): stub the waiting module to answer at once.
+3. Still failing: `entry` is the module building the surfaces (`main/tray.ts`), driven by `call` steps with the arguments main's entry passes:
 
 ```json
 {
-  "id": "update-downloading",
-  "title": "Update downloading",
+  "id": "meeting-soon",
+  "title": "Meeting in 5 minutes",
   "entry": "main/tray.ts",
-  "stubs": { "main/updater.ts": "dessn/os/stubs/updater-downloading.ts", "main/calendar/events.ts": "dessn/os/stubs/calendar-today.ts" },
+  "stubs": { "main/calendar/events.ts": "dessn/os/stubs/calendar-soon.ts" },
   "steps": [
     { "op": "call", "module": "main/tray.ts", "export": "createTray" },
     { "op": "call", "module": "main/tray.ts", "export": "updateTrayMenu" }
@@ -85,10 +85,10 @@ A large main process may not reach `ready` in a sandbox: it waits for a helper p
 }
 ```
 
-Say in the scenario's `description` that it boots a smaller entry, and why. The surfaces are still built by the app's own code.
+`description` says it boots a smaller entry, and why.
 
 ## Checks before you're done
 
-- Open the scenario's frame and read its snapshot: no `diagnostics.errors`, and the surface in the state the title names.
-- The scenario re-runs after an edit: change something main reads and watch the frame change, then change it back.
-- Every value the state's labels show comes from the scenario (clock, stubs), never from today's real date.
+- Its snapshot: no `diagnostics.errors`; the surface in the titled state.
+- Change something main reads, see the frame rerun, revert.
+- Labels come from the scenario (clock, stubs), never today's date.
