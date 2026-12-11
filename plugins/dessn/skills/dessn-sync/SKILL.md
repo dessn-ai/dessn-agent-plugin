@@ -1,6 +1,6 @@
 ---
 name: dessn-sync
-description: Move code between the person's local clone of their app and Dessn with git, both ways, through the Dessn MCP. Push the local checkout to a Dessn frame (their own copy) and put frames of its routes on a board; or take a Dessn frame's change home into the clone as git (status, a patch to git apply, its commits for git am, a bundle to git fetch) and build it. In Dessn, use when the user codes locally in a clone of a Dessn project's repository, such as "push my local changes to Dessn", "put my branch on the board", "sync my working tree to Dessn", "take this frame's change into my repo", "bring the design from Dessn into my code", "apply this frame", and when a Dessn frame or page link comes to be built or implemented in this repo (Dessn's copied agent prompt, skill **dessn-implement-frame**).
+description: Move code between the person's local clone of their app and Dessn with git, both ways, through the Dessn MCP. Push the local checkout to a Dessn frame (their own copy) and put frames of its routes on a board; or take a Dessn frame's change home into the clone as git (its status, a patch, its commits or a bundle) and build it. In Dessn, use when the user codes locally in a clone of a Dessn project's repository, such as "push my local changes to Dessn", "put my branch on the board", "sync my working tree to Dessn", "take this frame's change into my repo", "bring the design from Dessn into my code", "apply this frame", and when a Dessn frame or page link comes to be built or implemented in this repo (Dessn's copied agent prompt, skill **dessn-implement-frame**).
 ---
 
 # Sync a local checkout with Dessn, both ways
@@ -11,16 +11,14 @@ A Dessn project holds its app's repository: the Library and every frame are chec
 
 ## The push, in outline
 
-1. A copy of a Library screen on a page for this branch (the person's link, or a page one program makes), and the repository commit both sides share (U, the copy's `base.commit`).
-2. The patch from the person's clone against U, made without touching their index: the whole local change each time (uncommitted edits, new files, local commits).
-3. The push: one call with the copy's link, a new `key`, `base: U` and the patch; a big patch goes in parts or by upload. It answers the build and the new picture, and can put a frame of each route on the page.
-
-The merge is three-way from the last push: what the copy changed since stays, and a conflict refuses the whole push, never written with markers.
+1. A copy of a Library screen on a page for this branch, and the repository commit both sides share (U, the copy's base.commit).
+2. The patch against U from the person's clone, made without touching their index: the whole local change each time (uncommitted edits, new files, local commits).
+3. One push call with the copy's link, a new key, base U and the patch (a big one in parts or by upload). It answers the build and the new picture, and can put a frame of each route on the page. The merge is three-way from the last push: what the copy changed since stays, and a conflict refuses the whole push, never written with markers.
 
 ## The other way, in outline
 
-1. The frame's change as a git patch against the repository commit it came from (or its commits as an mbox, or a bundle).
-2. A new branch at that commit in the clone, `git apply` (or `git am -3`), committed as it came.
+1. The frame's change as a Git patch against the repository commit it came from (or its commits as an mbox, or a bundle).
+2. A new branch at that commit in the clone, the patch applied (or the commits, three-way), committed as it came.
 3. Then make it right for the codebase on top, build and test it (skill **dessn-implement-frame**).
 
 Tell the person the page link, or the branch and its commits.

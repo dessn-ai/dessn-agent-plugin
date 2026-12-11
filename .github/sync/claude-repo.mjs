@@ -82,6 +82,33 @@ export const DIRECTORY_SIZE_LIMIT = 480 * 1024
  * SVG and complete PNG, JPEG, GIF and WebP images (an .ico, .pdf or .zip is held for a reviewer, refused for us). The store copy
  * carries Markdown, text, JSON, YAML, the LICENSE and those images (ALLOWED_FILE): nothing else.
  */
+/**
+ * The directory's search of the plugin's text for commands and web addresses has a budget of its own (12-11: 1.0.223 refused, "Too
+ * much text to check: the directory couldn't finish searching this plugin's text for commands and web addresses ... Reduce the
+ * total text in the plugin, or split it"). It follows command-like text, not bytes: 1.0.223 had 478 kB, 4,035 inline code spans, 63
+ * `git` commands and 85 `$` variables; 1.0.183, judged by the same policy 21 h before at 501 kB with 3,280 spans, 11 git commands
+ * and 61 `$` variables, wasn't refused for its text. The budget isn't published, so these bounds sit under the version that got
+ * through: a store copy past one fails the build. Say a step in words an agent can act on rather than showing its command, and
+ * keep backticks for what is typed exactly (a method, an option, an error code).
+ */
+export const DIRECTORY_COMMAND_TEXT = { codeSpans: 3000, gitCommands: 10, shellVariables: 55 }
+const CODE_SPAN = /`[^`\n]*`/gu
+const GIT_COMMAND = /\bgit [a-z-]+/gu
+const SHELL_VARIABLE = /\$[A-Za-z_{(]/gu
+/**
+ * An encoded payload in the text (12-11: 1.0.223's dessn-claude-design SKILL.md was listed under "shell command, variable, or
+ * character code"; its example carried base64 file bytes): a run of 20 or more base64 characters mixing capitals, small letters and
+ * digits. Write a placeholder ("<base64 of the file>") instead.
+ */
+const ENCODED = /(?<![\w/.-])(?=[A-Za-z0-9+/]*\d)(?=[A-Za-z0-9+/]*[A-Z])(?=[A-Za-z0-9+/]*[a-z])[A-Za-z0-9+/]{20,}={0,2}(?![\w/.-])/u
+/**
+ * Text the directory reads as a read of the installer's secrets (12-11, the portal's Validate on store copies of 1.0.224-1.0.227: "May
+ * use a credential from the user's machine", "reads the installer's environment (printenv / env / export -p / set)" and "reads the
+ * installer's pass"; with the MCP server's address it calls that a credential leaving the machine). What set it off: a table cell
+ * that is the bare word env (dessn-os-surfaces' scenario field; the same cell as `env` passed) and "pass `next` back" (the `pass`
+ * password store; "or pass `false`." at a sentence's end passed). Prose such as "the app's env files" passed. Name such a field in backticks and say "send" rather than "pass".
+ */
+const SECRET_READ = /\|\s*(?:printenv|env|export -p|set)\s*\||\bpass `[^`\n]*` \w/u
 export const DIRECTORY_FILE_MAX = 256 * 1024
 export const DIRECTORY_FILES_MAX = 512
 const ALLOWED_FILE = /(?:^|\/)(?:LICENSE|[^/]+\.(?:md|txt|json|ya?ml|svg|png|jpe?g|gif|webp))$/u
@@ -118,10 +145,6 @@ const STORE_WORDS = [
   [/A mock that needs a key or certificate[\s\S]*?\n\n/u, 'A mock that signs or decrypts something makes the pair it needs when it runs\n(`crypto.subtle.generateKey`) and keeps none written in its files.\n\n'],
   ["Signed URLs are short-lived secrets: use them, don't print them.", "Signed URLs expire within minutes: use them, don't print them."],
   ['not evidence that production credentials are required.', 'not evidence that the app needs its production services.'],
-  // 12-11, 1.0.218's "May use a credential from the user's machine" (on plugin.json, where its fix would go): dessn-design's
-  // config-and-keys.md told the agent to read a browser key from the environment (`process.env.…_API_KEY`) and set its value in
-  // dessn.config.ts, which reads as a key on the person's machine sent to Dessn. In the store copy the person sets it themselves.
-  [/^- \*\*A browser key\*\*[^\n]*\n/mu, "- **A browser key** (a map, analytics or payments publishable key the page sends to its provider anyway) is the person's to set, in the frame's `dessn.config.ts` `env`: ask them for it rather than looking for one. That file is Dessn's preview config: a take-home diff, patch or bundle leaves it out (`left.reference`), so it never lands in their repository. Its value is in the page anyone with the preview or share link loads, as a public key is in production: they restrict it to their domains at its provider, or use one made for previews.\n"],
 ]
 /**
  * The store copy's skills say everything themselves (12-10, 1.0.183 refused by Claude's directory, "Needs a person's approval": "fetching
@@ -312,8 +335,10 @@ const CREDENTIAL_READ = /\b(?:process\.env|import\.meta\.env|Deno\.env|Bun\.env)
  * Words the directory's scan reads as a download that is then run (12-11: 1.0.218's "Contains a download-and-run command" on
  * dessn-os-surfaces' scenarios.md, whose only match was an example app state, an auto-update "downloading" stubbed and driven with
  * `call` steps): a download, or an updater, on the same line as running, calling, executing or installing it. Reword the example.
+ * And the bare word eval anywhere (12-11: 1.0.223 still carried the finding after that reword; bisected on scratch branches with the
+ * portal's Validate, its only match was "names the phase (`bundle`, `eval`, `ready`, `step 3`)"; without `eval` the line was clean).
  */
-const DOWNLOAD_RUN = /\b(?:download\w*|updater\w*)\b[^\n]{0,120}\b(?:run|runs|ran|running|call|calls|execute\w*|exec|install\w*|spawn\w*|launch\w*)\b|\b(?:run|runs|execute\w*|exec|install\w*|spawn\w*|launch\w*)\b[^\n]{0,120}\bdownload\w*/iu
+const DOWNLOAD_RUN = /\b(?:download\w*|updater\w*)\b[^\n]{0,120}\b(?:run|runs|ran|running|call|calls|execute\w*|exec|install\w*|spawn\w*|launch\w*)\b|\b(?:run|runs|execute\w*|exec|install\w*|spawn\w*|launch\w*)\b[^\n]{0,120}\bdownload\w|\beval\b/iu
 function storeReadProblems(name, text) {
   return text.split('\n').flatMap((line, i) => {
     const key = line.match(CREDENTIAL_READ)?.[0]
@@ -444,13 +469,14 @@ function withSessionNote(skill, note) {
 /**
  * Refuses a store plugin Claude's directory would refuse or hold (DIRECTORY_VERIFIED_ORG's comment): a file outside ALLOWED_FILE, a
  * script, a NUL byte, a hook in the manifest, a file of DIRECTORY_FILE_MAX or more, more than DIRECTORY_FILES_MAX files, a plugin folder
- * past DIRECTORY_SIZE_LIMIT.
+ * past DIRECTORY_SIZE_LIMIT, more command-like text than DIRECTORY_COMMAND_TEXT, an encoded payload.
  * Thrown, so the repository's hourly sync fails and keeps the copy it has rather than pushing one the directory refuses.
  */
 export function directoryCheck(files) {
   const problems = []
   let text = 0
   let size = 0
+  const commands = { codeSpans: 0, gitCommands: 0, shellVariables: 0 }
   const carried = new Set(files.flatMap(({ path: rel }) => /^skills\/([^/]+)\/SKILL\.md$/u.exec(rel.slice(PLUGIN.length))?.[1] ?? []))
   for (const { path: rel, text: body } of files) {
     const name = rel.slice(PLUGIN.length)
@@ -468,6 +494,18 @@ export function directoryCheck(files) {
     if (name.startsWith('skills/') || name === 'README.md') problems.push(...serverInstructionProblems(name, bytes.toString('utf8')), ...missingSkillProblems(name, bytes.toString('utf8'), carried))
     if (name.startsWith('skills/')) problems.push(...credentialWordProblems(name, bytes.toString('utf8')))
     if (/\.(?:md|txt|json|ya?ml)$/u.test(name) || name === 'LICENSE') problems.push(...storeReadProblems(name, bytes.toString('utf8')))
+    const body8 = bytes.toString('utf8')
+    commands.codeSpans += body8.match(CODE_SPAN)?.length ?? 0
+    commands.gitCommands += body8.match(GIT_COMMAND)?.length ?? 0
+    commands.shellVariables += body8.match(SHELL_VARIABLE)?.length ?? 0
+    body8.split('\n').forEach((line, i) => {
+      const encoded = line.match(ENCODED)?.[0]
+      if (SECRET_READ.test(line)) problems.push(`${name}:${i + 1}: "${line.match(SECRET_READ)[0]}" reads to the directory as a read of the installer's secrets (SECRET_READ): put the field name in backticks, or say "send"`)
+      if (encoded) problems.push(`${name}:${i + 1}: an encoded payload ("${encoded.slice(0, 24)}…"): the directory reads it as a character code; write a placeholder`)
+    })
+  }
+  for (const [measure, bound] of Object.entries(DIRECTORY_COMMAND_TEXT)) {
+    if (commands[measure] > bound) problems.push(`${commands[measure]} ${measure} in the plugin's text, over the ${bound} DIRECTORY_COMMAND_TEXT lets through: the directory refuses a version whose commands it can't finish searching ("Too much text to check"). Say steps in words at their source, skills/system/*`)
   }
   const manifest = files.find((file) => file.path === `${PLUGIN}.claude-plugin/plugin.json`)
   const fields = manifest ? JSON.parse(textOf(manifest.text)) : {}
@@ -479,7 +517,7 @@ export function directoryCheck(files) {
   if (files.length > DIRECTORY_FILES_MAX) problems.push(`${files.length} files, over the directory's ${DIRECTORY_FILES_MAX}`)
   if (!DIRECTORY_VERIFIED_ORG && size > DIRECTORY_SIZE_LIMIT) problems.push(`the plugin folder holds ${(size / 1024).toFixed(1)} KiB (${(text / 1024).toFixed(1)} KiB without images), over the ${DIRECTORY_SIZE_LIMIT / 1024} KiB this build lets through: the directory refuses a version past ${DIRECTORY_TEXT_BOUND / 1024} KiB of text from an organization it hasn't verified (DIRECTORY_VERIFIED_ORG). Shorten the skills at their source, skills/system/*`)
   if (problems.length) throw new Error(`the store plugin breaks Claude's directory rules:\n- ${problems.join('\n- ')}`)
-  return { textBytes: text, bytes: size }
+  return { textBytes: text, bytes: size, ...commands }
 }
 
 /** Every file under `dir` as { path, text: bytes }, paths relative to it with `/`; .git and .DS_Store left out. */

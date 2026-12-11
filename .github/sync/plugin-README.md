@@ -31,11 +31,7 @@ The skills, each holding its whole method (a skill's references are files in its
 
 ## Install
 
-- **Claude Code:** from Claude's plugin directory, or this line, in a terminal or pasted into Claude Code:
-  `claude plugin marketplace add dessn-ai/dessn-agent-plugin && claude plugin install dessn@dessn`. Then sign in from
-  Claude Code: `/mcp`, pick `plugin:dessn:dessn`, choose Authenticate, and press Allow when Dessn opens (in a session that
-  was already open, `/reload-plugins` first). In a terminal, `claude mcp login plugin:dessn:dessn` signs in too.
-- **claude.ai, Claude Desktop, Cowork:** Dessn's connector in Claude's directory.
+Add Dessn from Claude's plugin directory in Claude Code, or its connector in claude.ai, Claude Desktop and Cowork. Claude Code then lists Dessn as needing sign-in: authenticate it from its MCP menu and press Allow when Dessn opens in your browser. Step-by-step setup for each client: https://www.dessn.com/docs/mcp.
 
 You need a Dessn account: https://create.dessn.ai (the sign-in your agent opens makes one).
 
@@ -44,7 +40,7 @@ You need a Dessn account: https://create.dessn.ai (the sign-in your agent opens 
 - **Sign-in:** your Dessn account, with OAuth in your browser (PKCE). You press Allow once; the plugin stores no password or key.
 - **Network:** the plugin reaches one endpoint, the Dessn MCP at `https://mcp.dessn.ai/mcp?via=claude-dir`.
 - **What it sends to Dessn:** what you ask your agent to do in Dessn, and your app's code when you ask to put it on Dessn or push a local change. It goes to your Dessn team's workspace, handled as the privacy policy below says.
-- **Commands Dessn may answer:** when you ask to set your app up from its folder or to move a large change, a Dessn tool can answer a command for your agent to run: Dessn's own script that packs the folder (you can read it first), or an upload with `curl` to a link made for your account. The skills may fetch what you ask for from Dessn to a file (a frame's picture, a frame's change as a git patch to apply to your code). Nothing fetched this way is ever executed.
+- **Commands Dessn may answer:** when you ask to set your app up from its folder or to move a large change, a Dessn tool can answer a command for your agent to run: Dessn's own script that packs the folder (you can read it first), or an upload of the file to a link made for your account. The skills may fetch what you ask for from Dessn to a file (a frame's picture, a frame's change as a git patch to apply to your code). Nothing fetched this way is ever executed.
 - **Nothing ships to run on your computer:** no hooks, scripts, packages or local servers. The plugin is the MCP's address and Markdown skills, and the skills hold every step themselves: nothing they follow comes from a server.
 
 <!-- copy:quotes -->

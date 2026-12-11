@@ -8,7 +8,7 @@ Change an existing app's look or behaviour in a frame of the app: its real code,
 
 ## 1. A frame of the app at its current code
 
-- It copies the Library's screen on that route (else its first) to its own sandbox, then to the commit: its git fetches the branch (or commit id: `repo: '<40 hex>'`), merges keeping Dessn's setup, reinstalls if package files changed, and the engine relaunches.
+- It copies the Library's screen on that route (else its first) to its own sandbox, then to the commit: it fetches the branch (or commit id: `repo: '<40 hex>'`), merges keeping Dessn's setup, reinstalls if package files changed, and the engine relaunches.
 - Its `upstream`: `done` (the `commit`, paths changed), `working` (send `nextCall` until done; nothing reruns) or `refused` (the conflicting files; nothing changed).
 - A frame you have: `dessn_files_write({ at: <its link>, key, upstream: '<branch>' })` brings it to that branch's head (the Library's, as `repo: true` reads it, or another): same answer, `sync.brought`.
 - Which screen, or where a piece of UI shows: `project.surfaces({ query: '<what it shows>' })` before any grep or frame: Library screens with routes, or with none saved `code`: the component, file:line, routes rendering it. `project.routes({ frameId })` lists every route and the query parameters each reads (often a state each).

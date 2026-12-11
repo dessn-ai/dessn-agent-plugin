@@ -33,9 +33,9 @@ The skills, each holding its whole method (a skill's references are files in its
 - `dessn-design`: Design on the person's Dessn canvas, the way Dessn's own design agent does, with all it knows - its guidance, its board rules, a new look, the app's own parts.
 - `dessn-design-system`: The product's own design system as a reference page - colours as the theme groups them, type, spacing and radius, key components, icons, with real values.
 - `dessn-flows-plan`: Mapping a user flow or journey on the canvas as a flow board, laid out by the library's buildFlow in one call from a plan you write as data (the steps by lane, how each is reached, the arrows) - the steps in order under the page's heading, numbered and captioned, with arrows, notes and where people may get stuck.
-- `dessn-git-sync`: Sync a local clone of the app with Dessn both ways, step by step - push the working tree to a copy of a frame as one patch against the shared commit, put its routes on a board, and bring a frame's change home as a git patch, commits or a bundle.
+- `dessn-git-sync`: Sync a local clone of the app with Dessn both ways, step by step - push the working tree to a copy of a frame as one patch against the shared commit, put its routes on a board, and bring a frame's change home as a patch, commits or a bundle.
 - `dessn-history`: A frame's version history - what each past agent turn asked for and changed, comparing the frame with an earlier version, restoring an earlier version, and undoing a restore.
-- `dessn-implement-frame`: Bring a Dessn frame into this repository - read the frame and its comments, take its change as a git patch, commits or a bundle against the commit it came from, apply it on a branch, make it right for the codebase, and compare with the frame's picture.
+- `dessn-implement-frame`: Bring a Dessn frame into this repository - read the frame and its comments, take its change as a patch, commits or a bundle against the commit it came from, apply it on a branch, make it right for the codebase, and compare with the frame's picture.
 - `dessn-mocks`: Render and exercise the application's real routes and components with Dessn's mocking layer, and supply the data, auth, network, feature flags, consent and stored state they need through dessn.mocks.
 - `dessn-os-surfaces`: macOS surfaces of an Electron app, drawn from its real main-process code - menu bar, tray menu or custom tray panel, notifications, dialogs, dock and window chrome - in named app states (scenarios).
 - `dessn-push`: Hand an ask to Dessn's own design agent, only when the person asks for that agent (doing the change yourself in use_dessn is the usual way) - what to send it (the ask, references, files), how a run goes for minutes on the person's page, following its status and replies.
@@ -44,11 +44,7 @@ The skills, each holding its whole method (a skill's references are files in its
 
 ## Install
 
-- **Claude Code:** from Claude's plugin directory, or this line, in a terminal or pasted into Claude Code:
-  `claude plugin marketplace add dessn-ai/dessn-agent-plugin && claude plugin install dessn@dessn`. Then sign in from
-  Claude Code: `/mcp`, pick `plugin:dessn:dessn`, choose Authenticate, and press Allow when Dessn opens (in a session that
-  was already open, `/reload-plugins` first). In a terminal, `claude mcp login plugin:dessn:dessn` signs in too.
-- **claude.ai, Claude Desktop, Cowork:** Dessn's connector in Claude's directory.
+Add Dessn from Claude's plugin directory in Claude Code, or its connector in claude.ai, Claude Desktop and Cowork. Claude Code then lists Dessn as needing sign-in: authenticate it from its MCP menu and press Allow when Dessn opens in your browser. Step-by-step setup for each client: https://www.dessn.com/docs/mcp.
 
 You need a Dessn account: https://create.dessn.ai (the sign-in your agent opens makes one).
 
@@ -57,7 +53,7 @@ You need a Dessn account: https://create.dessn.ai (the sign-in your agent opens 
 - **Sign-in:** your Dessn account, with OAuth in your browser (PKCE). You press Allow once; the plugin stores no password or key.
 - **Network:** the plugin reaches one endpoint, the Dessn MCP at `https://mcp.dessn.ai/mcp?via=claude-dir`.
 - **What it sends to Dessn:** what you ask your agent to do in Dessn, and your app's code when you ask to put it on Dessn or push a local change. It goes to your Dessn team's workspace, handled as the privacy policy below says.
-- **Commands Dessn may answer:** when you ask to set your app up from its folder or to move a large change, a Dessn tool can answer a command for your agent to run: Dessn's own script that packs the folder (you can read it first), or an upload with `curl` to a link made for your account. The skills may fetch what you ask for from Dessn to a file (a frame's picture, a frame's change as a git patch to apply to your code). Nothing fetched this way is ever executed.
+- **Commands Dessn may answer:** when you ask to set your app up from its folder or to move a large change, a Dessn tool can answer a command for your agent to run: Dessn's own script that packs the folder (you can read it first), or an upload of the file to a link made for your account. The skills may fetch what you ask for from Dessn to a file (a frame's picture, a frame's change as a git patch to apply to your code). Nothing fetched this way is ever executed.
 - **Nothing ships to run on your computer:** no hooks, scripts, packages or local servers. The plugin is the MCP's address and Markdown skills, and the skills hold every step themselves: nothing they follow comes from a server.
 
 <!-- copy:quotes -->

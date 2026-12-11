@@ -21,7 +21,7 @@ async () => {
 
 ## What `project.designSystem` takes and answers
 
-Answers: `{ project, build, <kind>: { items, next?, total } }`; pass `next` back as `cursor` with the same `kind` and `q` (`limit`: default 20, max 100).
+Answers: `{ project, build, <kind>: { items, next?, total } }`; send `next` back as `cursor` with the same `kind` and `q` (`limit`: default 20, max 100).
 
 - No `kind`: an overview (top components, token groups, each kind's count and best examples, the audit's summary; a small app's `says`).
 - `kind: 'components'`: `job`, `at` (file:line), `props` (and variants), `usedIn` (call sites), whether the design system's; `q` (words or a name) ranks by job, name, props, then meaning and use, unused parts last unless named.

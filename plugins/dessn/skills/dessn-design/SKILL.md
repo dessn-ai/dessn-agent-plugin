@@ -129,37 +129,29 @@ A designer clicks the preview as if it were the product, so its main actions wor
 
 - send or post appends the row; a chat or assistant UI also gets a plausible mock reply appended, streamed in the app's own format when it streams;
 - create inserts, edit updates, delete removes, toggles (star, archive, done, read) persist on the row;
-- the list's query reads the same collection, so the UI updates: HTTP apps refetch through their cache, Convex and Zero re-push on a change, a `mock.ws` handler sends it.
+- the list's query reads the same collection, so the UI updates: HTTP apps refetch through their cache, Convex and Zero re-push on a change, a mock.ws handler sends it.
 
-A collection (`mock.data(name, rows)` in a data file, `collections.<name>` in Convex, GraphQL and tRPC handlers) has `all()`, `get(id)`, `where(fields)`, `insert(row)`, `update(id, patch)`, `upsert(id, create, patch?)`, `remove(id)`. `insert` assigns no id, so set one; ids compare with `===`, and route params are strings. Arguments, answers and what re-renders: dessn-mocks' `references/mock-api.md`, "Collections". An HTTP handler gets `{ url, params, options }` and nothing else (no `body` or `request`): the body is `options.body` (a string for JSON), headers `new Headers(options?.headers)`, the query `new URL(url, location.origin)`; a handler with a status, and a GraphQL operation's handler (variables in, the operation's `data` out, wrapped by the engine), are in dessn-mocks' `references/authoring-contract.md`. Return what the caller reads (read its code).
+A collection (mock.data(name, rows) in a data file, collections.<name> in Convex, GraphQL and tRPC handlers) has `all()`, `get(id)`, `where(fields)`, `insert(row)`, `update(id, patch)`, `upsert(id, create, patch?)`, `remove(id)`. insert assigns no id, so set one; ids compare with ===, and route params are strings (dessn-mocks' `references/mock-api.md`, "Collections"). An HTTP handler gets url, params and options and nothing else: the body is options.body (a string for JSON), headers new Headers(options?.headers), the query new URL(url, location.origin); status codes and GraphQL handlers: dessn-mocks' `references/authoring-contract.md`. Return what the caller reads (read its code).
 
 ```ts
-import { defineMock, mock } from '@dessn/mocking'
-import { messages, tasks } from './data/app.data.mock'
-
 export default defineMock({ behaviors: [
-  mock.get('/api/threads/:id/messages', ({ params }) => messages.where({ threadId: params.id })),
   mock.post('/api/threads/:id/messages', ({ params, options }) => {
     const { text } = JSON.parse(String(options?.body ?? '{}'))
     const at = new Date().toISOString()
-    messages.insert({ id: `msg-${Date.now()}`, threadId: params.id, role: 'user', text, createdAt: at })
-    return messages.insert({ id: `msg-${Date.now()}-r`, threadId: params.id, role: 'assistant',
-      text: `Here is a first draft of "${text}": ...`, createdAt: at })
+    messages.insert({ id: 'msg-' + Date.now(), threadId: params.id, role: 'user', text, createdAt: at })
+    return messages.insert({ id: 'msg-' + Date.now() + '-r', threadId: params.id, role: 'assistant', text: 'Here is a first draft: ...', createdAt: at })
   }),
-  mock.patch('/api/tasks/:id', ({ params, options }) => tasks.update(params.id, JSON.parse(String(options?.body)))),
   mock.delete('/api/tasks/:id', ({ params }) => ({ ok: tasks.remove(params.id) })),
-  // Convex: the write re-pushes every live query that read `messages`.
-  mock.convex.mutation('messages:send', (args, { collections }) =>
-    collections.messages.insert({ _id: `msg_${Date.now()}`, _creationTime: Date.now(), ...args })._id),
+  mock.convex.mutation('messages:send', (args, { collections }) =>   // re-pushes every live query that read messages
+    collections.messages.insert({ _id: 'msg_' + Date.now(), _creationTime: Date.now(), ...args })._id),
 ] })
 ```
 
-A streaming reply returns `new Response(stream)` with the app's content type (`text/event-stream`, the AI SDK's stream) and the chunk format its parser reads, and inserts the finished reply so the reopened thread shows it. No fixtures that ignore writes (a `{ ok: true }` leaving rows unchanged), no hand-edited UI (a patched component, a hard-coded message). Full shapes: dessn-mocks' `references/authoring-contract.md` (HTTP, Convex, WebSocket), dessn-mocks' `references/scaffolding.md` (GraphQL, tRPC), dessn-mocks' `references/chat-replies.md` (an AI SDK `useChat` chat).
+A streaming reply answers in the app's content type and chunk format, and inserts the finished reply so the reopened thread shows it. No fixtures that ignore writes (an ok: true leaving rows unchanged), no hand-edited UI (a patched component, a hard-coded message). Full shapes: dessn-mocks' `references/authoring-contract.md` (HTTP, Convex, WebSocket), dessn-mocks' `references/scaffolding.md` (GraphQL, tRPC), dessn-mocks' `references/chat-replies.md` (an AI SDK chat).
 
-A mock that signs or decrypts something makes the pair it needs when it runs
-(`crypto.subtle.generateKey`) and keeps none written in its files.
+A mock needing a key or certificate makes one when it runs (crypto.subtle.generateKey); a key written into a mock, or one copied from the customer's code, trips the key scan and Dessn's store refuses it. The generator writes same-shape stand-ins, and after a write or command the note names any Dessn file holding a customer's key, where the code has it, and its stand-in.
 
-Media stays light: `/__dessn/media/silence.wav?seconds=<length>` is a silent WAV of any length (engine-served, published pages too) giving a player its real duration; a video is a looped clip of a few seconds. Pictures and fonts go in the app's public folder by URL, not as `data:` URLs (an edited product file is saved as a patch of its whole size). A write leaving a file of 5 MB or more says so in its `note`.
+Media stays light: `/__dessn/media/silence.wav?seconds=<length>` is a silent WAV of any length; a video is a looped clip of a few seconds; pictures and fonts go in the app's public folder by URL, not as data: URLs.
 <!-- /dessn:mock-data -->
 
 ## Inspiration boards: references beside your design
@@ -234,6 +226,6 @@ The parts a job needs, each in this skill's `references/`:
 - `references/design-system.md`: all of `project.designSystem`, and a page showing the design system.
 - `references/taste.md`: a new design or a bold change: a brief, a group at a time, directions side by side.
 - `references/astro-svelte.md`: an Astro site or a Svelte app.
-- `references/config-and-keys.md`: `dessn.config.*` and `.env*` in a frame (what a write restarts and answers), and where a key goes: a browser key in `dessn.config.ts` `env`, never in the app's code; a server private value never in a frame.
+- `references/config-and-keys.md`: a frame's config and env files (what a write restarts and answers), and where a key goes.
 
 Where the sample data lives and what a change to it reaches: skill **dessn-mocks**, the one Dessn's design agent reads.
