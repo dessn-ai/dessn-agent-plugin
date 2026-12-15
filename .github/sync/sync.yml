@@ -1,6 +1,6 @@
 # Keeps this repository in step with the Dessn plugin that Dessn's MCP serves (https://mcp.dessn.ai/plugins.git, the
 # release production runs): every hour, and on demand from the Actions tab, it rebuilds the plugin Claude's plugin directory
-# lists from it with claude-repo.mjs (the everyday skills, the MCP at the store's address) and commits when anything changed.
+# lists from it with claude-repo.mjs (the MCP at the store's address and the kit's short skills) and commits when anything changed.
 # The script, this workflow and the READMEs come from the served repository's .github/store-sync (this repository's .github/sync
 # copy only when it has none), so a change to them in dessn reaches here by itself. Written by dessn's
 # packages/dessn-agent-plugin/claude-repo.mjs: edit it there, not here. GitHub's token can't change a workflow file: a new
@@ -37,7 +37,8 @@ jobs:
           git clone --quiet https://mcp.dessn.ai/plugins.git "$RUNNER_TEMP/served"
           rm -rf "$RUNNER_TEMP/served/.git"
           kit=.github/sync
-          if [ -f "$RUNNER_TEMP/served/.github/store-sync/claude-repo.mjs" ]; then kit="$RUNNER_TEMP/served/.github/store-sync"; fi
+          # A served kit from before the slim copy (12-15: no skills/ folder) would write every skill back: this repository's own kit then.
+          if [ -f "$RUNNER_TEMP/served/.github/store-sync/claude-repo.mjs" ] && [ -d "$RUNNER_TEMP/served/.github/store-sync/skills" ]; then kit="$RUNNER_TEMP/served/.github/store-sync"; fi
           node "$kit/claude-repo.mjs" "$RUNNER_TEMP/out" --from "$RUNNER_TEMP/served" --kit "$kit"
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           cp -R "$RUNNER_TEMP/out/." .

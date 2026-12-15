@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Writes the plugin Claude's plugin directory lists, github.com/dessn-ai/dessn-agent-plugin (public, MIT), from the full plugin
-// (the repository repo/ is, as https://mcp.dessn.ai/plugins.git serves it): the same plugin, its skills the everyday ones (they
-// teach use_dessn), every address of the Dessn MCP in them the store's, `https://mcp.dessn.ai/mcp?via=claude-dir`
-// (convex/dessnMcp/mcpVia.ts DIRECTORY_VIAS). One derivation, so the store's skills can't drift from the everyday ones:
+// (the repository release/ is, as https://mcp.dessn.ai/plugins.git serves it): the same plugin with short skills of its own
+// (claude/skills, under the everyday skills' names and descriptions: SLIM_SKILLS, 12-15), every address of the Dessn MCP in them the
+// store's, `https://mcp.dessn.ai/mcp?via=claude-dir` (convex/dessnMcp/mcpVia.ts DIRECTORY_VIAS). `slim: false` derives the same
+// plugin with every everyday skill (the OpenAI upload's source):
 //
 //   build.mjs        writes it into directory/ (the readable copy) and plugin/directory.generated.ts (the OpenAI upload's source)
 //   sync-repo.sh     pushes it to the repository once (`sh sync-repo.sh claude`: a change to this script, claude/README.md,
@@ -22,7 +23,7 @@
 //
 //   node packages/dessn-agent-plugin/claude-repo.mjs <out> [--from <full plugin repository>] [--kit <dir>]
 //     writes the tree into <out> (made if missing; must be empty but for .git); --from is the full plugin's repository root
-//     (default repo/), --kit the folder with README.md, plugin-README.md and sync.yml (default claude/; in the repository,
+//     (default release/, the approved version; build.mjs's header), --kit the folder with README.md, plugin-README.md and sync.yml (default claude/; in the repository,
 //     .github/sync)
 import fs from 'node:fs'
 import path from 'node:path'
@@ -404,13 +405,17 @@ export function withStoreAddress(text, mcpUrl, storeUrl) {
  * Every file of the store plugin's repository as { path, text } (text a string or bytes), sorted by path. `files` is the full
  * plugin's repository (repo/'s layout) as { path, text }, `kit` the folder holding the READMEs and the workflow.
  */
-export function claudeRepoFiles({ files, kit = path.join(here, 'claude'), via = CLAUDE_STORE_VIA }) {
+export function claudeRepoFiles({ files, kit = path.join(here, 'claude'), via = CLAUDE_STORE_VIA, slim = true }) {
   const full = new Map(files.map((file) => [file.path, file.text]))
   const need = (rel) => {
     if (!full.has(rel)) throw new Error(`the full plugin has no ${rel}`)
     return full.get(rel)
   }
-  const mcpUrl = JSON.parse(textOf(need(`${PLUGIN}.mcp.json`))).mcpServers.dessn.url
+  // The plugin's address carries skills=dessn (its skills ride with it, so the server lists no dessn_guide: Kevin 12-14); the
+  // store's address doesn't: the directory's copy keeps the address it was reviewed with, and the words name the bare /mcp.
+  const plain = new URL(JSON.parse(textOf(need(`${PLUGIN}.mcp.json`))).mcpServers.dessn.url)
+  plain.searchParams.delete('skills')
+  const mcpUrl = plain.toString()
   const store = new URL(mcpUrl)
   store.searchParams.set('via', via)
   const storeUrl = store.toString()
@@ -423,20 +428,143 @@ export function claudeRepoFiles({ files, kit = path.join(here, 'claude'), via = 
     const words = rel === `${PLUGIN}skills/dessn/SKILL.md` ? withSessionNote(withoutHeldLines(textOf(text)), textOf(need(`${PLUGIN}session-start.md`))) : text
     out.set(rel, /\.(?:md|txt)$/u.test(rel) ? withStoreAddress(withStoreWords(textOf(words)), mcpUrl, storeUrl) : words)
   }
+  // The Claude directory's copy carries the kit's short skills instead (SLIM_SKILLS' comment), each under the full skill's own name
+  // and description, so it triggers as the everyday one does.
+  const slimSkills = slim ? kitSkills(kit) : null
+  if (slim && !slimSkills?.size) throw new Error(`${kit}: no skills/ folder of short skills for the Claude directory's copy (SLIM_SKILLS); \`slim: false\` makes the copy with every skill`)
+  if (slimSkills) {
+    const fullSkills = new Map([...out].filter(([rel]) => rel.startsWith(`${PLUGIN}skills/`)))
+    for (const rel of fullSkills.keys()) out.delete(rel)
+    const fullEntry = textOf(fullSkills.get(`${PLUGIN}skills/dessn/SKILL.md`) ?? need(`${PLUGIN}skills/dessn/SKILL.md`))
+    for (const [name, body] of slimSkills) {
+      const rel = `${PLUGIN}skills/${name}/SKILL.md`
+      if (!fullSkills.has(rel)) throw new Error(`claude/skills/${name}.md: the full plugin has no skill ${name} to take its name and description from`)
+      const head = /^---\n[\s\S]*?\n---\n/u.exec(textOf(fullSkills.get(rel)))?.[0]
+      if (!head) throw new Error(`${rel}: no front matter`)
+      const text = name === 'dessn' ? withSlimSkillList(body, fullEntry, new Set(slimSkills.keys())) : body
+      out.set(rel, withStoreAddress(`${head}\n${text.trim()}\n`, mcpUrl, storeUrl))
+    }
+  }
   out.set(`${PLUGIN}.mcp.json`, jsonText({ mcpServers: { dessn: { type: 'http', url: storeUrl } } }))
   // The Claude Code manifest, with the one host it reaches declared (`claude plugin validate`: "Hosts not declared: list what
   // these parts reach under network.hosts"; the directory's policy review reads it) and the store listing's links.
   const manifest = { ...JSON.parse(textOf(need(`${PLUGIN}.claude-plugin/plugin.json`))), repository: CLAUDE_REPOSITORY, icon: './assets/logo-square.svg', ...LISTING_LINKS }
   out.set(`${PLUGIN}.claude-plugin/plugin.json`, jsonText(Object.fromEntries(MANIFEST_FIELDS.filter((key) => manifest[key] !== undefined).map((key) => [key, manifest[key]]))))
   const skillList = storeSkillList(textOf(out.get(`${PLUGIN}skills/dessn/SKILL.md`)))
-  out.set('README.md', withSkillList(withStoreAddress(withCopy(kitText('README.md'), textOf(need('README.md')), 'README.md'), mcpUrl, storeUrl), skillList))
-  out.set(`${PLUGIN}README.md`, withSkillList(withStoreAddress(withCopy(kitText('plugin-README.md'), textOf(need(`${PLUGIN}README.md`)), `${PLUGIN}README.md`), mcpUrl, storeUrl), skillList))
+  out.set('README.md', (slimSkills ? slimRootReadme : (text) => text)(withSkillList(withStoreAddress(withCopy(kitText('README.md'), textOf(need('README.md')), 'README.md'), mcpUrl, storeUrl), skillList)))
+  out.set(`${PLUGIN}README.md`, (slimSkills ? slimReadme : (text) => text)(withSkillList(withStoreAddress(withCopy(kitText('plugin-README.md'), textOf(need(`${PLUGIN}README.md`)), `${PLUGIN}README.md`), mcpUrl, storeUrl), skillList)))
   // What the repository's workflow runs to rebuild itself from the served plugin.
   out.set('.github/workflows/sync.yml', kitText('sync.yml'))
   for (const name of ['sync.yml', 'README.md', 'plugin-README.md']) out.set(`.github/sync/${name}`, kitText(name))
+  for (const [name, body] of kitSkills(kit) ?? []) out.set(`.github/sync/skills/${name}.md`, body)
   out.set('.github/sync/claude-repo.mjs', fs.readFileSync(SELF, 'utf8'))
-  directoryCheck([...out].filter(([rel]) => rel.startsWith(PLUGIN)).map(([rel, text]) => ({ path: rel, text })))
+  const plugin = [...out].filter(([rel]) => rel.startsWith(PLUGIN)).map(([rel, text]) => ({ path: rel, text }))
+  directoryCheck(plugin)
+  if (slimSkills) slimCheck(plugin)
   return [...out].map(([rel, text]) => ({ path: rel, text })).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+}
+
+/**
+ * The Claude directory's copy carries short skills of its own (12-15). 1.0.223 and 1.0.229 (de66b99, 427 KB of skills and references,
+ * every design-agent skill byte for byte) were refused by the directory's automatic check: "Too much text to check. ... The directory
+ * couldn't finish searching this plugin's text for commands and web addresses", naming dessn-claude-design's SKILL.md (shell command,
+ * variable, or character code), dessn-design's astro-svelte.md and dessn-mocks' SKILL.md (install). So that copy is the MCP connection
+ * and the kit's skills (claude/skills/<name>.md, bodies only: each takes the full skill's front matter, so it triggers as the
+ * everyday one does): what Dessn is, when to use it and how each job goes, with no shell, install step, environment variable, code
+ * block or character code. The long guides stay on Dessn's side: the store's address lists dessn_guide (its topics are these skills'
+ * full text, said as documentation: convex/dessnMcp/directoryDocs.ts), and use_dessn's own description carries the board rules, so a
+ * Claude with this plugin reaches all of it over the connection. These skills don't send Claude there (Directory Policy §2.F, above).
+ * Every other package (the served plugin, Codex, Cursor, the OpenAI upload: build.mjs's `slim: false`) keeps the full skills.
+ * A new kit skill must be one the full plugin has (its name and description). slimCheck holds the copy to these rules.
+ */
+function kitSkills(kit) {
+  const dir = path.join(kit, 'skills')
+  if (!fs.existsSync(dir)) return null
+  return new Map(fs.readdirSync(dir).filter((file) => file.endsWith('.md')).sort().map((file) => [file.slice(0, -3), fs.readFileSync(path.join(dir, file), 'utf8')]))
+}
+/**
+ * The plugin README's lines that describe the full skills, as the slim copy says them (claude/plugin-README.md stays the OpenAI
+ * upload's words). Each must match: a reworded kit README stops the build here.
+ */
+const SLIM_README_WORDS = [
+  ["The skills, each holding its whole method (a skill's references are files in its folder):", 'The skills, a short guide to each job:'],
+  ['\n## Install\n', '\n## Get started\n'],
+  [' The skills may fetch what you ask for from Dessn to a file (a frame\'s picture, a frame\'s change as a git patch to apply to your code).', " A frame's change comes back as a patch file for your agent to apply to your code."],
+  ['The plugin is the MCP\'s address and Markdown skills, and the skills hold every step themselves: nothing they follow comes from a server.', "The plugin is the MCP's address and a few short Markdown skills."],
+]
+/** The repository README's sentence about the skills, as the slim copy says it. */
+const slimRootReadme = (text) => {
+  const from = "Every skill of Dessn's own plugin, each holding its whole method (a skill's references are files in its folder)."
+  if (!text.includes(from)) throw new Error('claude/README.md no longer says "Every skill of Dessn\'s own plugin…": update claude-repo.mjs slimRootReadme')
+  return text.replace(from, "Short guides to each job in Dessn; Dessn's full guides come with the connection.")
+}
+function slimReadme(text) {
+  return SLIM_README_WORDS.reduce((out, [from, to]) => {
+    if (!out.includes(from)) throw new Error(`claude/plugin-README.md no longer says "${from.trim().slice(0, 60)}": update claude-repo.mjs SLIM_README_WORDS`)
+    return out.replace(from, to)
+  }, text)
+}
+/** The kit's entry skill with its skill-list block filled from the full entry skill's lines for the skills this copy carries. */
+function withSlimSkillList(body, fullEntry, carried) {
+  const block = /<!-- dessn:skill-list -->\n([\s\S]*?)\n<!-- \/dessn:skill-list -->/u.exec(fullEntry)?.[1]
+  if (!block) throw new Error('skills/dessn/SKILL.md has no <!-- dessn:skill-list --> block')
+  const lines = block.split('\n').filter((line) => carried.has(/^- \*\*([a-z0-9-]+)\*\*: /u.exec(line)?.[1] ?? ''))
+  const open = '<!-- dessn:skill-list -->\n'
+  const at = body.indexOf(open)
+  const end = body.indexOf('<!-- /dessn:skill-list -->', at)
+  if (at < 0 || end < 0) throw new Error('claude/skills/dessn.md has no <!-- dessn:skill-list --> ... <!-- /dessn:skill-list --> block')
+  return `${body.slice(0, at + open.length)}${lines.join('\n')}\n${body.slice(end)}`
+}
+/**
+ * The slim copy's bounds (SLIM_SKILLS' comment), over every text file of the plugin folder: its total text, and none of what the
+ * directory's search follows: a shell variable, a `git` command, a package or shell tool by name, an install word, a code block, an
+ * environment variable's name, a character code (an escape, an entity, percent-encoding, a base64 run). Web addresses: at most
+ * SLIM_ADDRESSES_MAX (the manifest's listing links are most of them).
+ */
+export const SLIM_TEXT_LIMIT = 48 * 1024
+// 15 today: the manifest's 7 (author, homepage, repository and the 4 listing links the directory reads) and the plugin README's 8
+// (the MCP's address, docs, sign-up, support, privacy, terms). Room for a listing link more; a skill names none.
+export const SLIM_ADDRESSES_MAX = 20
+const SLIM_CODE_SPANS_MAX = 200
+const SLIM_FINDINGS = [
+  ['a shell variable', /\$[A-Za-z_{(]/u],
+  ['a git command', /\bgit (?:add|am|apply|branch|bundle|checkout|cherry-pick|clone|commit|diff|fetch|format-patch|init|log|merge|pull|push|rebase|remote|reset|show|stash|status|switch)\b/u],
+  ['a shell or package tool', /\b(?:npm|npx|pnpm|yarn|bunx?|brew|pipx?|pip3|uvx|curl|wget|sudo|chmod|apt(?:-get)?|bash|zsh|sh -c|powershell|iex|irm|printenv)\b/iu],
+  ['an install word', /\binstall\w*/iu],
+  ['a code block', /^\s*(?:```|~~~)/u],
+  ['an environment variable name', /\b(?:process\.env|import\.meta\.env|os\.environ|getenv)\b|\b[A-Z][A-Z0-9]*_[A-Z0-9_]{2,}\b/u],
+  ['a character code', /\\u[0-9a-fA-F]{4}|\\x[0-9a-fA-F]{2}|&#x?[0-9a-fA-F]+;|%[0-9A-Fa-f]{2}|\bbase64\b|\bdata:[a-z]+\/|<[a-z][a-z0-9-]*[\s>]/u],
+]
+export function slimCheck(files) {
+  const problems = []
+  let text = 0
+  let addresses = 0
+  let spans = 0
+  for (const { path: rel, text: body } of files) {
+    const name = rel.slice(PLUGIN.length)
+    if (IMAGE.test(name)) continue
+    const words = textOf(body)
+    text += Buffer.byteLength(words)
+    addresses += words.match(/https?:\/\//gu)?.length ?? 0
+    spans += words.match(CODE_SPAN)?.length ?? 0
+    if (name === 'LICENSE') continue
+    words.split('\n').forEach((whole, i) => {
+      // A web address is counted above, not read for words (the listing's homepage, Lucie's store copy, ends in /install).
+      const line = whole.replace(/https?:\/\/\S+/gu, '')
+      if (SHELL_LINE.test(line)) problems.push(`${name}:${i + 1}: a line starting with a shell word`)
+      for (const [what, pattern] of SLIM_FINDINGS) {
+        const hit = line.match(pattern)?.[0]
+        if (hit) problems.push(`${name}:${i + 1}: ${what} ("${hit}"): the Claude directory's search follows it; say it in words (claude/skills, claude/plugin-README.md)`)
+      }
+      const encoded = line.match(ENCODED)?.[0]
+      if (encoded) problems.push(`${name}:${i + 1}: a character code ("${encoded.slice(0, 24)}")`)
+    })
+  }
+  if (text > SLIM_TEXT_LIMIT) problems.push(`${(text / 1024).toFixed(1)} KiB of text, over the slim copy's ${SLIM_TEXT_LIMIT / 1024} KiB: keep the long guides on Dessn's side`)
+  if (addresses > SLIM_ADDRESSES_MAX) problems.push(`${addresses} web addresses, over ${SLIM_ADDRESSES_MAX}`)
+  if (spans > SLIM_CODE_SPANS_MAX) problems.push(`${spans} code spans, over ${SLIM_CODE_SPANS_MAX}`)
+  if (problems.length) throw new Error(`the Claude directory's copy breaks its slim rules:\n- ${problems.join('\n- ')}`)
+  return { textBytes: text, addresses, codeSpans: spans }
 }
 
 /** The store's skills as README lines, from the entry skill's own list (build.mjs writes it from each skill's description), held ones out. */
@@ -537,7 +665,7 @@ export function readTree(dir) {
 // target's, and the script did nothing, exit 0 (12-04: sync-repo.sh pushed an empty tree to dessn-agent-plugin).
 if (process.argv[1] && fs.realpathSync(path.resolve(process.argv[1])) === fs.realpathSync(SELF)) {
   let [out, ...flags] = process.argv.slice(2)
-  const opts = { from: path.join(here, 'repo'), kit: path.join(here, 'claude') }
+  const opts = { from: path.join(here, 'release'), kit: path.join(here, 'claude') }
   for (let i = 0; i < flags.length; i += 2) {
     const key = { '--from': 'from', '--kit': 'kit' }[flags[i]]
     if (!key || !flags[i + 1]) {
