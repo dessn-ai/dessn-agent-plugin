@@ -37,7 +37,7 @@ jobs:
           git clone --quiet https://mcp.dessn.ai/plugins.git "$RUNNER_TEMP/served"
           rm -rf "$RUNNER_TEMP/served/.git"
           kit=.github/sync
-          # A served kit from before the slim copy (12-15: no skills/ folder) would write every skill back: this repository's own kit then.
+          # A served kit from before the slim copy (no skills/ folder) would write every skill back: this repository's own kit then.
           if [ -f "$RUNNER_TEMP/served/.github/store-sync/claude-repo.mjs" ] && [ -d "$RUNNER_TEMP/served/.github/store-sync/skills" ]; then kit="$RUNNER_TEMP/served/.github/store-sync"; fi
           node "$kit/claude-repo.mjs" "$RUNNER_TEMP/out" --from "$RUNNER_TEMP/served" --kit "$kit"
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +

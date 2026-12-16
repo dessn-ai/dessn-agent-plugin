@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Writes the plugin Claude's plugin directory lists, github.com/dessn-ai/dessn-agent-plugin (public, MIT), from the full plugin
 // (the repository release/ is, as https://mcp.dessn.ai/plugins.git serves it): the same plugin with short skills of its own
-// (claude/skills, under the everyday skills' names and descriptions: SLIM_SKILLS, 12-15), every address of the Dessn MCP in them the
-// store's, `https://mcp.dessn.ai/mcp?via=claude-dir` (convex/dessnMcp/mcpVia.ts DIRECTORY_VIAS). `slim: false` derives the same
+// (claude/skills, under the everyday skills' names and descriptions: SLIM_SKILLS), every address of the Dessn MCP in them the
+// store's, `https://mcp.dessn.ai/mcp?via=claude-dir` (the MCP's tag for Claude's directories). `slim: false` derives the same
 // plugin with every everyday skill (the OpenAI upload's source):
 //
 //   build.mjs        writes it into directory/ (the readable copy) and plugin/directory.generated.ts (the OpenAI upload's source)
@@ -32,26 +32,25 @@ import { fileURLToPath } from 'node:url'
 const SELF = fileURLToPath(import.meta.url)
 const here = path.dirname(SELF)
 export const CLAUDE_REPOSITORY = 'https://github.com/dessn-ai/dessn-agent-plugin'
-/** The store's tag on the MCP's address (convex/dessnMcp/mcpVia.ts: Claude's directories). */
+/** The store's tag on the MCP's address (the one the MCP reads as Claude's directories). */
 export const CLAUDE_STORE_VIA = 'claude-dir'
 const PLUGIN = 'plugins/dessn/'
 /** The full plugin's files the store plugin carries (paths in plugins/dessn/): the rest is written below. */
 const CARRIED = /^(?:LICENSE|assets\/[^/]+|skills\/.+)$/u
 /**
- * Claude's directory takes a plugin from an organization it hasn't verified only when it holds no hooks of any type, no scripts or
- * files but Markdown, text, JSON, YAML and plain images, a manifest of the standard fields, and files within its file and size rules
- * (DIRECTORY_VERIFIED_ORG) (12-08, Lucie's submission: "3 blocking" on 1.0.177: the SessionStart/UserPromptSubmit command hooks and
- * session-fact.sh, plugin.json's `network`). An SVG counts as an image when it only draws (no script, style,
- * animation, link or embedded image). So the store plugin carries no hook or script, the session note opens the entry skill
- * instead (the MCP's own instructions say the same to every client), its manifest keeps MANIFEST_FIELDS (Claude Code's own and
- * the listing's `icon`, `privacyPolicyUrl` and LISTING_LINKS, which the directory reads), and directoryCheck runs here so a sync never pushes a
- * copy the directory refuses. The everyday plugin (install.sh, mcp.dessn.ai) keeps its hook: Claude Code runs it there, and it says the
- * design agent's board rules before the first board (11-04).
+ * Claude's directory takes a plugin from an organization it hasn't verified (DIRECTORY_VERIFIED_ORG) only when it holds no hooks of
+ * any type, no scripts, no files but Markdown, text, JSON, YAML and plain images, a manifest of the standard fields, and files within
+ * its file and size rules. An SVG counts as an image when it only draws (no script, style, animation, link or embedded image). So
+ * the store plugin carries no hook or script, the session note opens the entry skill instead (the MCP's own instructions say the
+ * same to every client), its manifest keeps MANIFEST_FIELDS (Claude Code's own and the listing's `icon`, `privacyPolicyUrl` and
+ * LISTING_LINKS, which the directory reads), and directoryCheck runs here so a sync never pushes a copy the directory would turn
+ * down. The everyday plugin (install.sh, mcp.dessn.ai) keeps its hook: Claude Code runs it there, and it says the board rules
+ * before the first board.
  */
 /**
- * The listing's links the directory's form reads from the manifest (12-08, Lucie's 1.0.180 Listing step: "Documentation: Not set.
- * Add documentationUrl to plugin.json"; Support and Terms fell back to the README). cffed8ca36 dropped them with `network`, which
- * was the blocking field; these never were. directoryCheck refuses a manifest without them.
+ * The listing's links the directory reads from the manifest (without documentationUrl its listing shows "Documentation: Not set";
+ * Support and Terms fall back to the README). The directory reports them as fields Claude Code doesn't read and keeps them for the
+ * listing. directoryCheck refuses a manifest without them.
  */
 const LISTING_LINKS = {
   documentationUrl: 'https://www.dessn.com/docs/mcp',
@@ -60,54 +59,49 @@ const LISTING_LINKS = {
 }
 const MANIFEST_FIELDS = ['name', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords', 'icon', 'privacyPolicyUrl', ...Object.keys(LISTING_LINKS)]
 /**
- * Dessn is not a Verified organization on Claude's plugin directory (12-11). For an organization it hasn't verified, the directory's
- * automatic check refuses a version that holds "Files outside the allowed list or over the size limit" (its words, refusing 1.0.218
- * on 12-11 ~04:30Z: 610 KiB of text in plugins/dessn; 1.0.177 on 12-08: 519 KiB, "the files rule's 500 KiB bound"; 1.0.178 to 1.0.200
- * passed at 486-495 KiB). The public checklist (claude.com/docs/plugins/pre-submission-checklist, "Files in the plugin folder") says
- * such files only hold a version for a reviewer: that is the Verified rule, not ours. Verified (Lucie asked for it 12-11: the
- * portal's Submissions page > Help and appeals > Request verified; a proven domain and an account that can ask for it, decided by a person at
- * Anthropic) would turn both refusals into a reviewer's hold. Until this says true, directoryCheck fails the build on either, so the
- * hourly sync and sync-repo.sh never push a copy the directory refuses.
+ * Whether the directory treats this plugin's publisher as a verified organization. For one it hasn't verified, its automatic check
+ * turns down a version with "Files outside the allowed list or over the size limit"; for a verified one the same files only wait
+ * for a reviewer (the public pre-submission checklist, "Files in the plugin folder", describes that case). directoryCheck always
+ * fails the build on a file outside the allowed list, and on the size bound while this is false, so the hourly sync and
+ * sync-repo.sh never push a copy the directory would turn down.
  */
 export const DIRECTORY_VERIFIED_ORG = false
 /**
- * The directory's size bound: the bytes of every file in the plugin folder but its images (1.0.177's refused 519.3 KiB is exactly
- * that sum). DIRECTORY_SIZE_LIMIT is what the build lets through, counting the images too: 20 KiB under the bound, since the bound is
- * known only from those versions and a refusal costs a round of about 6 hours. A store copy past it fails the build: shorten the
- * skills at their source (skills/system/*), which every agent reads too, rather than holding a skill back.
+ * The directory's size bound: the bytes of every file in the plugin folder but its images. DIRECTORY_SIZE_LIMIT is what the build
+ * lets through, counting the images too: 20 KiB under the bound, since the bound isn't published and a turned-down version costs a
+ * scan round of about 6 hours. A store copy past it fails the build: shorten the skills at their source, which every agent reads
+ * too, rather than holding a skill back.
  */
 export const DIRECTORY_TEXT_BOUND = 500 * 1024
 export const DIRECTORY_SIZE_LIMIT = 480 * 1024
 /**
- * The checklist's other file rules (12-11): every file but an image or font under 256 KiB, at most 512 files, and only text files,
- * SVG and complete PNG, JPEG, GIF and WebP images (an .ico, .pdf or .zip is held for a reviewer, refused for us). The store copy
- * carries Markdown, text, JSON, YAML, the LICENSE and those images (ALLOWED_FILE): nothing else.
+ * The checklist's other file rules: every file but an image or font under 256 KiB, at most 512 files, and only text files, SVG and
+ * complete PNG, JPEG, GIF and WebP images (an .ico, .pdf or .zip waits for a reviewer, and is turned down for an organization the
+ * directory hasn't verified). The store copy carries Markdown, text, JSON, YAML, the LICENSE and those images (ALLOWED_FILE):
+ * nothing else.
  */
 /**
- * The directory's search of the plugin's text for commands and web addresses has a budget of its own (12-11: 1.0.223 refused, "Too
- * much text to check: the directory couldn't finish searching this plugin's text for commands and web addresses ... Reduce the
- * total text in the plugin, or split it"). It follows command-like text, not bytes: 1.0.223 had 478 kB, 4,035 inline code spans, 63
- * `git` commands and 85 `$` variables; 1.0.183, judged by the same policy 21 h before at 501 kB with 3,280 spans, 11 git commands
- * and 61 `$` variables, wasn't refused for its text. The budget isn't published, so these bounds sit under the version that got
- * through: a store copy past one fails the build. Say a step in words an agent can act on rather than showing its command, and
- * keep backticks for what is typed exactly (a method, an option, an error code).
+ * The directory's search of the plugin's text for commands and web addresses has a budget of its own: past it, a version is turned
+ * down as "Too much text to check". It follows command-like text (inline code spans, `git` commands, `$` variables), not bytes. The
+ * budget isn't published, so these bounds sit under what has been seen to pass: a store copy past one fails the build. Say a step
+ * in words an agent can act on rather than showing its command, and keep backticks for what is typed exactly (a method, an option,
+ * an error code).
  */
 export const DIRECTORY_COMMAND_TEXT = { codeSpans: 3000, gitCommands: 10, shellVariables: 55 }
 const CODE_SPAN = /`[^`\n]*`/gu
 const GIT_COMMAND = /\bgit [a-z-]+/gu
 const SHELL_VARIABLE = /\$[A-Za-z_{(]/gu
 /**
- * An encoded payload in the text (12-11: 1.0.223's dessn-claude-design SKILL.md was listed under "shell command, variable, or
- * character code"; its example carried base64 file bytes): a run of 20 or more base64 characters mixing capitals, small letters and
- * digits. Write a placeholder ("<base64 of the file>") instead.
+ * An encoded payload in the text, which the directory lists under "shell command, variable, or character code": a run of 20 or more
+ * base64 characters mixing capitals, small letters and digits. Write a placeholder ("<base64 of the file>") instead.
  */
 const ENCODED = /(?<![\w/.-])(?=[A-Za-z0-9+/]*\d)(?=[A-Za-z0-9+/]*[A-Z])(?=[A-Za-z0-9+/]*[a-z])[A-Za-z0-9+/]{20,}={0,2}(?![\w/.-])/u
 /**
- * Text the directory reads as a read of the installer's secrets (12-11, the portal's Validate on store copies of 1.0.224-1.0.227: "May
- * use a credential from the user's machine", "reads the installer's environment (printenv / env / export -p / set)" and "reads the
- * installer's pass"; with the MCP server's address it calls that a credential leaving the machine). What set it off: a table cell
- * that is the bare word env (dessn-os-surfaces' scenario field; the same cell as `env` passed) and "pass `next` back" (the `pass`
- * password store; "or pass `false`." at a sentence's end passed). Prose such as "the app's env files" passed. Name such a field in backticks and say "send" rather than "pass".
+ * Text the directory reads as a read of the installer's secrets ("May use a credential from the user's machine": the installer's
+ * environment, printenv / env / export -p / set, or the `pass` password store; with the MCP server's address it calls that a
+ * credential leaving the machine): a table cell that is the bare word env (`env` in backticks is fine) and "pass `x` word" (read as
+ * the `pass` password store; "or pass `false`." at a sentence's end is fine). Prose such as "the app's env files" is fine. Name such
+ * a field in backticks and say "send" rather than "pass".
  */
 const SECRET_READ = /\|\s*(?:printenv|env|export -p|set)\s*\||\bpass `[^`\n]*` \w/u
 export const DIRECTORY_FILE_MAX = 256 * 1024
@@ -115,9 +109,9 @@ export const DIRECTORY_FILES_MAX = 512
 const ALLOWED_FILE = /(?:^|\/)(?:LICENSE|[^/]+\.(?:md|txt|json|ya?ml|svg|png|jpe?g|gif|webp))$/u
 const IMAGE = /\.(?:png|jpe?g|gif|webp|svg)$/iu
 /**
- * Markdown the directory reads as shell (12-08, 1.0.178's last warning, "May use a credential from the user's machine", on the
- * mocks guide: a prose line starting `export`/`set` read as an environment dump beside a `${…}` word, plus an indented code sample):
- * outside fenced blocks, no line starts with a shell word, and no code sits indented instead of fenced.
+ * Markdown the directory reads as shell ("May use a credential from the user's machine": a prose line starting `export` or `set`
+ * reads as an environment dump beside a `${…}` word, and an indented code sample as a script): outside fenced blocks, no line
+ * starts with a shell word, and no code sits indented instead of fenced.
  */
 const SHELL_LINE = /^\s*(?:export|set|env|printenv|unset|source)\b/u
 const INDENTED_CODE = /^ {4,}(?:export|import|const|let|mock\.|return)\b/u
@@ -135,11 +129,11 @@ function markdownShellProblems(name, text) {
 }
 
 /**
- * The store copy's words for Claude's directory's safety scan (12-08: 1.0.178 and 1.0.180 carried "May use a credential from the
- * user's machine", MCP_FORWARDS_CREDENTIAL_ENV, first on the mocks guide, then on the manifest, the place its fix would go): passages
- * that read as a person's secret going to a server, though none does (they tell an agent to keep keys out of mock files, and that
- * signed links expire). The everyday plugin and the design agent keep the full text. directoryCheck refuses a store copy that still
- * names credentials or secrets outside code, so a new passage is reworded here before it reaches the directory.
+ * The store copy's words for Claude's directory's safety scan, which reports "May use a credential from the user's machine"
+ * (MCP_FORWARDS_CREDENTIAL_ENV) on passages that read as a person's secret going to a server, though none does (they tell an agent
+ * to keep keys out of mock files, and that signed links expire). The everyday plugin keeps the full text. directoryCheck refuses a
+ * store copy that still names credentials or secrets outside code, so a new passage is reworded here before it reaches the
+ * directory.
  */
 const STORE_WORDS = [
   [/A value copied from the customer's own code[\s\S]*?\n\n/u, ''],
@@ -148,30 +142,28 @@ const STORE_WORDS = [
   ['not evidence that production credentials are required.', 'not evidence that the app needs its production services.'],
 ]
 /**
- * The store copy's skills say everything themselves (12-10, 1.0.183 refused by Claude's directory, "Needs a person's approval": "fetching
- * its instructions from a server"; Anthropic Software Directory Policy §2.F, "Instructional Software must not direct Claude to
- * dynamically pull behavioral instructions from external sources for Claude to execute"). The everyday skills point Claude at the MCP's
- * guide (`dessn_guide` topic X, `skills.read`, `skill://…`), which answers the same skills' text; the store plugin carries every one of
- * those skills (Kevin, 12-10: "let's just put it on skills and make sure when we update ours we update the plugin one"), so here each
- * pointer names the skill in this plugin that holds it (GUIDE_TOPIC_SKILLS) and nothing is cut. What stays reworded is what a store
- * copy must not ask Claude to run: a downloaded script piped into a shell (the install lines, the folder pack: the person uploads their
- * folder at create.dessn.ai instead, Kevin 12-10 "this is good") and an upload of the person's files with curl (the parts way does it).
- * Two description phrases go too (§2.D, no steering Claude to call Dessn when the person didn't ask). directoryCheck refuses a store
- * skill that still points at the server or pipes a download into a shell (SERVER_INSTRUCTIONS), so a new pointer stops the dessn
- * build (plugin.test.ts runs it) before it reaches the repository.
+ * The store copy's skills say everything themselves (Software Directory Policy §2.F: "Instructional Software must not direct Claude
+ * to dynamically pull behavioral instructions from external sources for Claude to execute"; the directory asks for a person's
+ * approval of a plugin "fetching its instructions from a server"). The everyday skills point Claude at the MCP's guide (`dessn_guide`
+ * topic X, `skills.read`, `skill://…`), which answers the same skills' text; the store plugin carries every one of those skills, so
+ * here each pointer names the skill in this plugin that holds it (GUIDE_TOPIC_SKILLS) and nothing is cut. What stays reworded is what
+ * a store copy must not ask Claude to run: a downloaded script piped into a shell (the install lines, the folder pack: the person
+ * uploads their folder at create.dessn.ai instead) and an upload of the person's files with curl (the parts way does it). Two
+ * description phrases go too (§2.D, no steering Claude to call Dessn when the person didn't ask). directoryCheck refuses a store
+ * skill that still points at the server or pipes a download into a shell (SERVER_INSTRUCTIONS), so a new pointer stops the build
+ * before it reaches the repository.
  */
 /**
- * Each dessn_guide topic and the skill of this plugin that holds it (convex/dessnMcp/guide/skills.lib.ts TOPIC_SKILLS, which build.mjs
- * checks this against, plus the topics the guide makes from a skill's own text: guide/skillTopics.lib.ts, board.lib.ts, design.lib.ts).
- * The `program*` topics are use_dessn's own reference, which a program's `codemode.describe()` answers. A topic missing here stops the
- * build: add it.
+ * Each dessn_guide topic and the skill of this plugin that holds it (the guide's own topic list, which build.mjs checks this
+ * against, plus the topics the guide makes from a skill's own text). The `program*` topics are use_dessn's own reference, which a
+ * program's `codemode.describe()` answers. A topic missing here stops the build: add it.
  */
 export const GUIDE_TOPIC_SKILLS = {
-  // The one start text (Kevin 12-10: one "start here" for the plugin and the guide), with links, the no-project part and the connect lines in it.
+  // The one start text (one "start here" for the plugin and the guide), with links, the no-project part and the connect lines in it.
   start: 'dessn', links: 'dessn', setup: 'dessn', connect: 'dessn', errors: 'dessn', legacy: 'dessn',
   canvas: 'dessn', files: 'dessn-design', 'mock-data': 'dessn-mocks', 'implement-frame': 'dessn-implement-frame',
   sync: 'dessn-git-sync', push: 'dessn-push', agents: 'dessn', comments: 'dessn', 'claude-design': 'dessn-claude-design',
-  // The one design skill (Kevin 12-10: "just one skill with all teh knowledge we give teh dessn agent"): taste, real-ui, the board and the app's design system are its parts.
+  // The one design skill, with all the design knowledge: taste, real-ui, the board and the app's design system are its parts.
   design: 'dessn-design', 'real-ui': 'dessn-design', 'design-system': 'dessn-design', taste: 'dessn-design', board: 'dessn-design', 'board-craft': 'dessn-design',
   'flow-map': 'dessn-flows-plan', 'flow-map-build': 'dessn-flows-plan', audit: 'dessn-audit', 'audit-board': 'dessn-audit',
 }
@@ -307,11 +299,9 @@ function missingSkillProblems(name, text, carried) {
 /** What the directory's scan reads as a person's credential (STORE_WORDS' comment), in Markdown outside fenced code. */
 const CREDENTIAL_WORD = /\b(?:credentials?|secrets?)\b/iu
 /**
- * The real trigger of MCP_FORWARDS_CREDENTIAL_ENV on 1.0.178-1.0.182 (12-08, found by bisecting the directory's own ValidatePlugin
- * on scratch branches; its params said `env: "pass $$,"`, credential_at skills/dessn-audit/references/measuring.md): prose
- * "(pass `scope`, a selector, …)" reads as a subshell running `pass`, the password store, so the scan saw the installer's stored
- * password going to the MCP server. "(give it `scope`, …)" cleared it; "to pass `x`", "or pass `x`", "; pass `x`" and a sentence's
- * "Pass `x`" were never flagged. So no `pass` right after an opening parenthesis, outside code.
+ * A trigger of MCP_FORWARDS_CREDENTIAL_ENV: prose "(pass `scope`, a selector, …)" reads as a subshell running `pass`, the password
+ * store, so the scan sees the installer's stored password going to the MCP server. "(give it `scope`, …)" doesn't; "to pass `x`",
+ * "or pass `x`", "; pass `x`" and a sentence's "Pass `x`" don't either. So no `pass` right after an opening parenthesis, outside code.
  */
 const PASS_COMMAND = /(?:\(|\$\()\s*pass\s+\S/iu
 function credentialWordProblems(name, text) {
@@ -326,18 +316,17 @@ function credentialWordProblems(name, text) {
 }
 
 /**
- * A key read from where it is set (12-11: 1.0.218 held for "May use a credential from the user's machine", MCP_FORWARDS_CREDENTIAL_ENV,
- * whose fix the directory names as a userConfig option): an environment variable whose name says key, token, secret, password or
- * auth, read in code or named in a shell (`process.env.X_API_KEY`, `import.meta.env.VITE_X_TOKEN`, `$GITHUB_TOKEN`, `os.environ`).
- * The store plugin asks the person for a value instead; it never reads one off their machine. In code blocks too.
+ * A key read from where it is set ("May use a credential from the user's machine", MCP_FORWARDS_CREDENTIAL_ENV, whose fix the
+ * directory names as a userConfig option): an environment variable whose name says key, token, secret, password or auth, read in
+ * code or named in a shell (`process.env.X_API_KEY`, `import.meta.env.VITE_X_TOKEN`, `$GITHUB_TOKEN`, `os.environ`). The store
+ * plugin asks the person for a value instead; it never reads one off their machine. In code blocks too.
  */
 const CREDENTIAL_READ = /\b(?:process\.env|import\.meta\.env|Deno\.env|Bun\.env)\.[A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|AUTH)[A-Z0-9_]*|\$\{?[A-Z][A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|AUTH)[A-Z0-9_]*\b|\bos\.environ\b|\bgetenv\(/u
 /**
- * Words the directory's scan reads as a download that is then run (12-11: 1.0.218's "Contains a download-and-run command" on
- * dessn-os-surfaces' scenarios.md, whose only match was an example app state, an auto-update "downloading" stubbed and driven with
- * `call` steps): a download, or an updater, on the same line as running, calling, executing or installing it. Reword the example.
- * And the bare word eval anywhere (12-11: 1.0.223 still carried the finding after that reword; bisected on scratch branches with the
- * portal's Validate, its only match was "names the phase (`bundle`, `eval`, `ready`, `step 3`)"; without `eval` the line was clean).
+ * Words the directory's scan reads as a download that is then run ("Contains a download-and-run command", even for an example app
+ * state such as an auto-update "downloading" driven with `call` steps): a download, or an updater, on the same line as running,
+ * calling, executing or installing it. Reword the example. And the bare word eval anywhere, even as a name in a list
+ * ("`bundle`, `eval`, `ready`").
  */
 const DOWNLOAD_RUN = /\b(?:download\w*|updater\w*)\b[^\n]{0,120}\b(?:run|runs|ran|running|call|calls|execute\w*|exec|install\w*|spawn\w*|launch\w*)\b|\b(?:run|runs|execute\w*|exec|install\w*|spawn\w*|launch\w*)\b[^\n]{0,120}\bdownload\w|\beval\b/iu
 function storeReadProblems(name, text) {
@@ -354,12 +343,8 @@ function storeReadProblems(name, text) {
 /** What makes an SVG more than a drawing to the directory (its words: script, <style>, animation, link, embedded image, document type). */
 const SVG_NOT_DRAWING = /<(?:script|style|animate|set|a|image|foreignObject|!DOCTYPE)\b|\b(?:on[a-z]+|xlink:href|href)\s*=/iu
 /**
- * The everyday plugin's skills the store copy leaves out, each with why; every other one it carries (Kevin, 12-10: the store plugin
- * matches ours). Until 12-10 the MCP's own skills (agents: [mcp], the guide's topics as skills since 91fa0f00e1) were held here while
- * the store listings were in review, and dessn-os-surfaces for a 500 KiB text bound the directory's 12-08 report gave; the store copy
- * had 10 of 29.
- * None today: dessn-connect, held for its other clients' install lines (a script piped into a shell, unpinned `npx`), left the
- * everyday plugin too on 12-10 (Kevin: "3 remove"); a skill held again goes here, with why.
+ * The everyday plugin's skills the store copy leaves out, each with why; every other one it carries (the store plugin matches the
+ * everyday one). None today; a skill held again goes here, with why.
  */
 export const STORE_HELD = new Set([])
 const heldSkill = (rel) => STORE_HELD.has(/^skills\/([^/]+)\//u.exec(rel)?.[1] ?? '')
@@ -411,8 +396,8 @@ export function claudeRepoFiles({ files, kit = path.join(here, 'claude'), via = 
     if (!full.has(rel)) throw new Error(`the full plugin has no ${rel}`)
     return full.get(rel)
   }
-  // The plugin's address carries skills=dessn (its skills ride with it, so the server lists no dessn_guide: Kevin 12-14); the
-  // store's address doesn't: the directory's copy keeps the address it was reviewed with, and the words name the bare /mcp.
+  // The plugin's address carries skills=dessn (its skills ride with it, so the server lists no dessn_guide); the store's address
+  // doesn't: the directory's copy keeps the address it was reviewed with, and the words name the bare /mcp.
   const plain = new URL(JSON.parse(textOf(need(`${PLUGIN}.mcp.json`))).mcpServers.dessn.url)
   plain.searchParams.delete('skills')
   const mcpUrl = plain.toString()
@@ -465,17 +450,16 @@ export function claudeRepoFiles({ files, kit = path.join(here, 'claude'), via = 
 }
 
 /**
- * The Claude directory's copy carries short skills of its own (12-15). 1.0.223 and 1.0.229 (de66b99, 427 KB of skills and references,
- * every design-agent skill byte for byte) were refused by the directory's automatic check: "Too much text to check. ... The directory
- * couldn't finish searching this plugin's text for commands and web addresses", naming dessn-claude-design's SKILL.md (shell command,
- * variable, or character code), dessn-design's astro-svelte.md and dessn-mocks' SKILL.md (install). So that copy is the MCP connection
- * and the kit's skills (claude/skills/<name>.md, bodies only: each takes the full skill's front matter, so it triggers as the
- * everyday one does): what Dessn is, when to use it and how each job goes, with no shell, install step, environment variable, code
- * block or character code. The long guides stay on Dessn's side: the store's address lists dessn_guide (its topics are these skills'
- * full text, said as documentation: convex/dessnMcp/directoryDocs.ts), and use_dessn's own description carries the board rules, so a
- * Claude with this plugin reaches all of it over the connection. These skills don't send Claude there (Directory Policy §2.F, above).
- * Every other package (the served plugin, Codex, Cursor, the OpenAI upload: build.mjs's `slim: false`) keeps the full skills.
- * A new kit skill must be one the full plugin has (its name and description). slimCheck holds the copy to these rules.
+ * The Claude directory's copy carries short skills of its own (SLIM_SKILLS). The full skills and their references are more text than
+ * the directory's search for commands and web addresses can finish ("Too much text to check"), and their shell lines, install steps
+ * and character codes are what that search follows. So this copy is the MCP connection and the kit's skills
+ * (claude/skills/<name>.md, bodies only: each takes the full skill's front matter, so it triggers as the everyday one does): what
+ * Dessn is, when to use it and how each job goes, with no shell, install step, environment variable, code block or character code.
+ * The long guides stay on Dessn's side: the store's address lists dessn_guide (its topics are these skills' full text, said as
+ * documentation), and use_dessn's own description carries the board rules, so a Claude with this plugin reaches all of it over the
+ * connection. These skills don't send Claude there (Directory Policy §2.F, above). Every other package (the served plugin, Codex,
+ * Cursor, the OpenAI upload: build.mjs's `slim: false`) keeps the full skills. A new kit skill must be one the full plugin has (its
+ * name and description). slimCheck holds the copy to these rules.
  */
 function kitSkills(kit) {
   const dir = path.join(kit, 'skills')
@@ -549,7 +533,7 @@ export function slimCheck(files) {
     spans += words.match(CODE_SPAN)?.length ?? 0
     if (name === 'LICENSE') continue
     words.split('\n').forEach((whole, i) => {
-      // A web address is counted above, not read for words (the listing's homepage, Lucie's store copy, ends in /install).
+      // A web address is counted above, not read for words (the listing's homepage ends in /install).
       const line = whole.replace(/https?:\/\/\S+/gu, '')
       if (SHELL_LINE.test(line)) problems.push(`${name}:${i + 1}: a line starting with a shell word`)
       for (const [what, pattern] of SLIM_FINDINGS) {
@@ -638,8 +622,8 @@ export function directoryCheck(files) {
   const manifest = files.find((file) => file.path === `${PLUGIN}.claude-plugin/plugin.json`)
   const fields = manifest ? JSON.parse(textOf(manifest.text)) : {}
   for (const key of ['hooks', 'network']) if (key in fields) problems.push(`.claude-plugin/plugin.json: ${key}`)
-  // 12-11, 1.0.218's "Unrecognized field in plugin.json": a field Claude Code doesn't know is kept only when the listing reads it
-  // (MANIFEST_FIELDS: icon, privacyPolicyUrl and LISTING_LINKS); any other is refused here.
+  // The directory warns "Unrecognized field in plugin.json" on a field Claude Code doesn't read: one is kept only when the listing
+  // reads it (MANIFEST_FIELDS: icon, privacyPolicyUrl and LISTING_LINKS); any other is refused here.
   for (const key of Object.keys(fields)) if (!MANIFEST_FIELDS.includes(key)) problems.push(`.claude-plugin/plugin.json: ${key}, a field neither Claude Code nor the listing reads (MANIFEST_FIELDS)`)
   for (const key of ['icon', 'privacyPolicyUrl', ...Object.keys(LISTING_LINKS)]) if (manifest && !fields[key]) problems.push(`.claude-plugin/plugin.json: no ${key} (the listing reads it)`)
   if (files.length > DIRECTORY_FILES_MAX) problems.push(`${files.length} files, over the directory's ${DIRECTORY_FILES_MAX}`)
@@ -661,8 +645,8 @@ export function readTree(dir) {
   return files
 }
 
-// Real paths on both sides: run through a symlinked folder (a pilot wt tree), argv[1] is the link's path and import.meta.url the
-// target's, and the script did nothing, exit 0 (12-04: sync-repo.sh pushed an empty tree to dessn-agent-plugin).
+// Real paths on both sides: run through a symlinked folder, argv[1] is the link's path and import.meta.url the target's, and
+// without this the script would do nothing and exit 0 (sync-repo.sh would then push an empty tree).
 if (process.argv[1] && fs.realpathSync(path.resolve(process.argv[1])) === fs.realpathSync(SELF)) {
   let [out, ...flags] = process.argv.slice(2)
   const opts = { from: path.join(here, 'release'), kit: path.join(here, 'claude') }
