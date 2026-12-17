@@ -2,8 +2,8 @@
 // Writes the plugin Claude's plugin directory lists, github.com/dessn-ai/dessn-agent-plugin (public, MIT), from the full plugin
 // (the repository release/ is, as https://mcp.dessn.ai/plugins.git serves it): the same plugin with short skills of its own
 // (claude/skills, under the everyday skills' names and descriptions: SLIM_SKILLS), every address of the Dessn MCP in them the
-// store's, `https://mcp.dessn.ai/mcp?via=claude-dir` (the MCP's tag for Claude's directories). `slim: false` derives the same
-// plugin with every everyday skill (the OpenAI upload's source):
+// store's, `https://mcp.dessn.ai/mcp/claude-dir` (storeAddress: the MCP's door for Claude's directories). `slim: false` derives
+// the same plugin with every everyday skill (the OpenAI upload's source):
 //
 //   build.mjs        writes it into directory/ (the readable copy) and plugin/directory.generated.ts (the OpenAI upload's source)
 //   sync-repo.sh     pushes it to the repository once (`sh sync-repo.sh claude`: a change to this script, claude/README.md,
@@ -34,6 +34,19 @@ const here = path.dirname(SELF)
 export const CLAUDE_REPOSITORY = 'https://github.com/dessn-ai/dessn-agent-plugin'
 /** The store's tag on the MCP's address (the one the MCP reads as Claude's directories). */
 export const CLAUDE_STORE_VIA = 'claude-dir'
+/**
+ * The store's address of the MCP: the directory's own path under it (`https://mcp.dessn.ai/mcp/claude-dir`, convex/dessnMcp/mcpVia.ts
+ * DIRECTORY_ADDRESS_PATHS), not a query. Claude records a plugin's server as a directory connector, with no "Anthropic hasn't
+ * reviewed this connector" box on each tool call, only when its address is a listed connector's exactly, and the connector listing
+ * refuses an address holding "?", "#" or "@". So the plugin and the listing carry this one address, character for character.
+ */
+export function storeAddress(mcpUrl, via) {
+  const url = new URL(mcpUrl)
+  url.pathname = `${url.pathname.replace(/\/+$/u, '')}/${via}`
+  url.search = ''
+  url.hash = ''
+  return url.toString()
+}
 const PLUGIN = 'plugins/dessn/'
 /** The full plugin's files the store plugin carries (paths in plugins/dessn/): the rest is written below. */
 const CARRIED = /^(?:LICENSE|assets\/[^/]+|skills\/.+)$/u
@@ -57,7 +70,9 @@ const LISTING_LINKS = {
   supportUrl: 'https://www.dessn.com/support',
   termsOfServiceUrl: 'https://www.dessn.com/terms',
 }
-const MANIFEST_FIELDS = ['name', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords', 'icon', 'privacyPolicyUrl', ...Object.keys(LISTING_LINKS)]
+// displayName: the name Claude's apps title the plugin with ("Finish setting up Dessn"); without it they humanize the plugin's name,
+// which the directory replaces with its own id.
+const MANIFEST_FIELDS = ['name', 'displayName', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords', 'icon', 'privacyPolicyUrl', ...Object.keys(LISTING_LINKS)]
 /**
  * Whether the directory treats this plugin's publisher as a verified organization. For one it hasn't verified, its automatic check
  * turns down a version with "Files outside the allowed list or over the size limit"; for a verified one the same files only wait
@@ -378,12 +393,13 @@ function withCopy(template, full, from) {
 /**
  * Every `mcpUrl` in a text as `storeUrl`: the address as it is, not one with a path or query of its own after it
  * (`https://mcp.dessn.ai/mcp/…`, `…/mcp?via=…`), and not a longer name (`…/mcpx`). A sentence's full stop after it is no part of it.
- * One a space comes before is a command's argument (`claude mcp add … dessn https://mcp.dessn.ai/mcp`): quoted, since zsh
- * reads the `?` of the store's address as a pattern and refuses the line ("no matches found").
+ * One a space comes before is a command's argument (`claude mcp add … dessn https://mcp.dessn.ai/mcp`): quoted when the store's
+ * address holds a character a shell reads (zsh reads a `?` as a pattern and refuses the line: "no matches found").
  */
 export function withStoreAddress(text, mcpUrl, storeUrl) {
   const escaped = mcpUrl.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
-  return text.replace(new RegExp(`(\\s?)${escaped}(?![\\w/?#=&-]|\\.\\w)`, 'gu'), (_, space) => (space ? `${space}'${storeUrl}'` : storeUrl))
+  const quote = /[?#&*[\]]/u.test(storeUrl)
+  return text.replace(new RegExp(`(\\s?)${escaped}(?![\\w/?#=&-]|\\.\\w)`, 'gu'), (_, space) => (space && quote ? `${space}'${storeUrl}'` : `${space}${storeUrl}`))
 }
 
 /**
@@ -401,9 +417,7 @@ export function claudeRepoFiles({ files, kit = path.join(here, 'claude'), via = 
   const plain = new URL(JSON.parse(textOf(need(`${PLUGIN}.mcp.json`))).mcpServers.dessn.url)
   plain.searchParams.delete('skills')
   const mcpUrl = plain.toString()
-  const store = new URL(mcpUrl)
-  store.searchParams.set('via', via)
-  const storeUrl = store.toString()
+  const storeUrl = storeAddress(mcpUrl, via)
   const kitText = (name) => fs.readFileSync(path.join(kit, name), 'utf8')
   const out = new Map()
   for (const rel of ['LICENSE', '.claude-plugin/marketplace.json']) out.set(rel, need(rel))

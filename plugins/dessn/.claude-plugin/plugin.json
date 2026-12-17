@@ -1,6 +1,7 @@
 {
   "name": "dessn",
-  "version": "1.0.233",
+  "displayName": "Dessn",
+  "version": "1.0.234",
   "description": "Visualize your codebase and build as a team.",
   "author": {
     "name": "Dessn",

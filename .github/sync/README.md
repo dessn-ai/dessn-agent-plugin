@@ -19,7 +19,7 @@ Dessn is the visual layer for designing and building with your agent. It renders
 ## Install
 
 - **Claude Code:** `claude plugin marketplace add dessn-ai/dessn-agent-plugin && claude plugin install dessn@dessn`, in a terminal or pasted into Claude Code. Then sign in from Claude Code: `/mcp`, pick `plugin:dessn:dessn`, choose Authenticate, and press Allow when Dessn opens (in a session that was already open, `/reload-plugins` first). In a terminal, `claude mcp login plugin:dessn:dessn` signs in too.
-- **claude.ai, Claude Desktop, Cowork:** Dessn's connector in Claude's directory, or Plugins › Connectors › Add custom connector › `https://mcp.dessn.ai/mcp?via=claude-dir`.
+- **claude.ai, Claude Desktop, Cowork:** Dessn's connector in Claude's directory, or Plugins › Connectors › Add custom connector › `https://mcp.dessn.ai/mcp/claude-dir`.
 
 You need a Dessn account: https://create.dessn.ai (the sign-in your agent opens makes one).
 
@@ -37,7 +37,7 @@ Every skill of Dessn's own plugin, each holding its whole method (a skill's refe
 
 ## Network
 
-The plugin talks to one endpoint, `https://mcp.dessn.ai/mcp?via=claude-dir` (OAuth with PKCE in your browser). It runs
+The plugin talks to one endpoint, `https://mcp.dessn.ai/mcp/claude-dir` (OAuth with PKCE in your browser). It runs
 nothing on your computer: no hooks, scripts or local servers.
 
 <!-- copy:quotes -->
